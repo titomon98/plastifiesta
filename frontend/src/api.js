@@ -58,23 +58,18 @@ export async function api(ruta, { method = 'GET', body, query } = {}) {
   return datos
 }
 
-const AZUL = '#011a51'
+// Colores de la paleta de Plastifiesta para los avisos (SweetAlert trae los suyos).
+const ICONO = { success: '#258653', error: '#d94343', warning: '#fdbc28', question: '#011a51', info: '#011a51' }
+const fire = (o) =>
+  Swal.fire({ confirmButtonColor: '#011a51', cancelButtonColor: '#171a21', iconColor: ICONO[o.icon], ...o })
+
 export const avisos = {
-  ok: (titulo) => Swal.fire({ icon: 'success', title: titulo, timer: 1400, showConfirmButton: false }),
-  error: (e) => Swal.fire({ icon: 'error', title: 'No se pudo completar', text: e?.message ?? e, confirmButtonColor: AZUL }),
+  ok: (titulo) => fire({ icon: 'success', title: titulo, timer: 1400, showConfirmButton: false }),
+  error: (e) => fire({ icon: 'error', title: 'No se pudo completar', text: e?.message ?? e }),
   confirmar: async (titulo, texto) =>
-    (
-      await Swal.fire({
-        icon: 'question',
-        title: titulo,
-        text: texto,
-        showCancelButton: true,
-        confirmButtonText: 'Sí',
-        cancelButtonText: 'Cancelar',
-        confirmButtonColor: AZUL,
-      })
-    ).isConfirmed,
-  fire: (opciones) => Swal.fire({ confirmButtonColor: AZUL, ...opciones }),
+    (await fire({ icon: 'question', title: titulo, text: texto, showCancelButton: true, confirmButtonText: 'Sí', cancelButtonText: 'Cancelar' }))
+      .isConfirmed,
+  fire,
 }
 
 /** UUID v4 también fuera de HTTPS (crypto.randomUUID solo existe en contexto seguro). */

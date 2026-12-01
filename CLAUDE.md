@@ -12,14 +12,14 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 
 - **Repositorio:** https://github.com/titomon98/plastifiesta (rama `main`). Dos proyectos: `backend/` y `frontend/`.
 - El proyecto parte del **sistema de la agrodistribuidora** del desarrollador (Laravel 5.8 + Vue 2, inventario y ventas), ya migrado a este repositorio: su estructura y módulos se adaptaron aquí y la carpeta original se retiró. Cambiar identidad visual y adaptar reglas de negocio.
-- **Stack real (decidido por el desarrollador el 01/12/2026):** backend NestJS 12 + TypeScript (ESM) + TypeORM + **MySQL**, autenticación JWT (`@nestjs/jwt` con guard global y `@SoloAdmin()`); frontend Vue 3 + Vite + Vue Router + Bootstrap 5. Ver `README.md` de cada carpeta.
+- **Stack real (decidido por el desarrollador el 01/12/2026):** backend NestJS 12 + TypeScript (ESM) + TypeORM + **MySQL**, autenticación JWT (`@nestjs/jwt` con guard global y `@SoloAdmin()`); frontend Vue 3 + Vite + Vue Router con la **plantilla Aero de ACYSA** (Bootstrap 4.2, en `frontend/src/plantilla`). Ver `README.md` de cada carpeta.
 - Es un **sistema web** (no de escritorio). Accesible desde computadora, tablet y celular. **Requiere conexión a internet**; no se construye modo sin conexión.
 - Proyecto independiente: su propio repositorio, esquema de base de datos y configuración. No compartir código ni datos con la agrodistribuidora.
 
 ## Identidad visual
 
 - Nombre: **Plastifiesta**. El cliente ya entregó el **logotipo**; usarlo en el login, el menú, los comprobantes impresos y el favicon.
-- Paleta: se construye a partir del **azul del logo** (acordado con el cliente). Extraer el color exacto del archivo del logo, no inventarlo. Definir los colores como variables y reemplazar los de la plantilla base.
+- Paleta (entregada por el desarrollador el 01/12/2026): `#011A51` azul, `#FDBC28` amarillo, `#D94343` rojo, `#258653` verde, `#171A21` oscuro y `#F7F8FA` fondo. **Ningún otro color.** Están como variables en `frontend/src/estilos.css` y reemplazan los de la plantilla base.
 - Estilo: limpio y práctico. La pantalla de ventas debe ser rápida y con botones grandes, porque se usará en el mostrador.
 
 ## Alcance (8 módulos)
@@ -141,4 +141,3 @@ Si algo no está en este archivo, **preguntar al desarrollador** en lugar de sup
 - Si hará falta vender por "medio fardo" u otras presentaciones intermedias.
 - Cuántas ubicaciones tiene la bodega y su nombre.
 - Número aproximado de productos del catálogo (Danny lo preguntó y falta definir).
-- Si el cliente tiene identidad de colores además del logo (el azul del logo se usa mientras tanto).

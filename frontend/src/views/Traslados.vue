@@ -11,7 +11,7 @@ const lista = ref({ data: [], total: 0 })
 const ubicaciones = ref([])
 const nuevo = ref(null)
 const detalle = ref(null)
-const ESTADO = { pendiente: 'text-bg-warning', recibido: 'text-bg-success', anulado: 'text-bg-danger' }
+const ESTADO = { pendiente: 'badge-warning', recibido: 'badge-success', anulado: 'badge-danger' }
 
 async function cargar() {
   try {
@@ -94,20 +94,20 @@ onMounted(async () => {
 
 <template>
   <div class="card">
-    <div class="card-body">
+    <div class="body">
       <div class="d-flex mb-3">
-        <p class="text-muted small mb-0 me-auto">El traslado se crea pendiente; las existencias se mueven al confirmar la recepción.</p>
-        <button class="btn btn-primary" :disabled="ubicaciones.length < 2" @click="abrirNuevo"><i class="bi bi-plus-lg me-1" />Nuevo traslado</button>
+        <p class="text-muted small mb-0 mr-auto">El traslado se crea pendiente; las existencias se mueven al confirmar la recepción.</p>
+        <button class="btn btn-primary" :disabled="ubicaciones.length < 2" @click="abrirNuevo"><i class="zmdi zmdi-plus mr-1" />Nuevo traslado</button>
       </div>
       <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover c_table theme-color align-middle">
           <thead><tr><th>#</th><th>Fecha</th><th>Origen</th><th>Destino</th><th>Registró</th><th>Estado</th><th /></tr></thead>
           <tbody>
             <tr v-for="t in lista.data" :key="t.id">
               <td>{{ t.id }}</td><td class="text-nowrap">{{ fecha(t.fecha) }}</td>
               <td>{{ t.origen.nombre }}</td><td>{{ t.destino.nombre }}</td><td>{{ t.usuario.nombre }}</td>
               <td><span class="badge" :class="ESTADO[t.estado]">{{ t.estado }}</span></td>
-              <td class="text-end"><button class="btn btn-sm btn-outline-primary" @click="ver(t.id)"><i class="bi bi-eye" /></button></td>
+              <td class="text-right"><button class="btn btn-sm btn-outline-primary" @click="ver(t.id)"><i class="zmdi zmdi-eye" /></button></td>
             </tr>
             <tr v-if="!lista.data.length"><td colspan="7" class="text-center text-muted py-4">Sin traslados</td></tr>
           </tbody>
@@ -121,13 +121,13 @@ onMounted(async () => {
     <form id="form-traslado" class="row g-3" @submit.prevent="guardar">
       <div class="col-6">
         <label class="form-label">Origen</label>
-        <select v-model="nuevo.origenId" class="form-select" required>
+        <select v-model="nuevo.origenId" class="form-control" required>
           <option v-for="u in ubicaciones" :key="u.id" :value="u.id">{{ u.nombre }}</option>
         </select>
       </div>
       <div class="col-6">
         <label class="form-label">Destino</label>
-        <select v-model="nuevo.destinoId" class="form-select" required>
+        <select v-model="nuevo.destinoId" class="form-control" required>
           <option v-for="u in ubicaciones" :key="u.id" :value="u.id" :disabled="u.id === nuevo.origenId">{{ u.nombre }}</option>
         </select>
       </div>
@@ -140,7 +140,7 @@ onMounted(async () => {
             <tr v-for="(l, i) in nuevo.lineas" :key="l.producto.id">
               <td>{{ nombreProducto(l.producto) }}</td><td>{{ l.producto.existencia }}</td>
               <td><input v-model.number="l.cantidad" type="number" min="1" step="1" class="form-control" required /></td>
-              <td><button type="button" class="btn btn-sm btn-outline-danger" @click="nuevo.lineas.splice(i, 1)"><i class="bi bi-x-lg" /></button></td>
+              <td><button type="button" class="btn btn-sm btn-outline-danger" @click="nuevo.lineas.splice(i, 1)"><i class="zmdi zmdi-close" /></button></td>
             </tr>
           </tbody>
         </table>
@@ -155,15 +155,15 @@ onMounted(async () => {
   <Modal v-if="detalle" :titulo="`Traslado #${detalle.id}`" tamano="modal-lg" @cerrar="detalle = null">
     <p>
       {{ fecha(detalle.fecha) }} · {{ detalle.origen.nombre }} → {{ detalle.destino.nombre }}
-      <span class="badge ms-1" :class="ESTADO[detalle.estado]">{{ detalle.estado }}</span>
+      <span class="badge ml-1" :class="ESTADO[detalle.estado]">{{ detalle.estado }}</span>
       <span v-if="detalle.recibidoPor" class="small text-muted d-block">Recibió {{ detalle.recibidoPor.nombre }} el {{ fecha(detalle.fechaRecibido) }}</span>
     </p>
     <table class="table align-middle">
-      <thead><tr><th>Producto</th><th class="text-end">Enviado</th><th style="width: 150px">Recibido</th></tr></thead>
+      <thead><tr><th>Producto</th><th class="text-right">Enviado</th><th style="width: 150px">Recibido</th></tr></thead>
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">
           <td>{{ nombreProducto(d.producto) }}</td>
-          <td class="text-end">{{ d.cantidad }}</td>
+          <td class="text-right">{{ d.cantidad }}</td>
           <td>
             <input v-if="detalle.estado === 'pendiente'" v-model.number="d.llego" type="number" min="0" :max="d.cantidad" class="form-control" />
             <span v-else>{{ d.cantidadRecibida ?? '—' }}</span>
@@ -172,8 +172,8 @@ onMounted(async () => {
       </tbody>
     </table>
     <template v-if="detalle.estado === 'pendiente'" #pie>
-      <button class="btn btn-outline-danger me-auto" @click="anular">Anular</button>
-      <button class="btn btn-primary" @click="recibir"><i class="bi bi-check2-all me-1" />Confirmar recepción</button>
+      <button class="btn btn-outline-danger mr-auto" @click="anular">Anular</button>
+      <button class="btn btn-primary" @click="recibir"><i class="zmdi zmdi-check-all mr-1" />Confirmar recepción</button>
     </template>
   </Modal>
 </template>

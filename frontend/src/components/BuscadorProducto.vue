@@ -43,7 +43,7 @@ defineExpose({ enfocar: () => campo.value?.focus() })
 <template>
   <div class="position-relative">
     <div class="input-group" :class="{ 'input-group-lg': grande }">
-      <span class="input-group-text"><i class="bi bi-upc-scan" /></span>
+      <div class="input-group-prepend"><span class="input-group-text"><i class="zmdi zmdi-scanner" /></span></div>
       <input
         ref="campo"
         v-model="texto"
@@ -67,7 +67,7 @@ defineExpose({ enfocar: () => campo.value?.focus() })
           {{ nombreProducto(p) }}
           <small class="text-muted d-block">{{ p.codigo }}</small>
         </span>
-        <span v-if="ubicacionId" class="badge align-self-center" :class="p.existencia > 0 ? 'text-bg-primary' : 'text-bg-danger'">
+        <span v-if="ubicacionId" class="badge align-self-center" :class="p.existencia > 0 ? 'badge-primary' : 'badge-danger'">
           {{ p.existencia }} en existencia
         </span>
       </button>

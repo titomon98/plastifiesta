@@ -49,10 +49,10 @@ onMounted(async () => {
 
 <template>
   <div class="card">
-    <div class="card-body">
+    <div class="body">
       <form class="row g-2 align-items-center mb-3" @submit.prevent="(filtro.page = 1), cargar()">
         <div class="col-12 col-md-3">
-          <select v-model="filtro.ubicacionId" class="form-select" @change="(filtro.page = 1), cargar()">
+          <select v-model="filtro.ubicacionId" class="form-control" @change="(filtro.page = 1), cargar()">
             <option value="">Todas las ubicaciones</option>
             <option v-for="u in ubicaciones" :key="u.id" :value="u.id">{{ u.nombre }}</option>
           </select>
@@ -60,24 +60,24 @@ onMounted(async () => {
         <div class="col-12 col-md-5">
           <div class="input-group">
             <input v-model="filtro.q" class="form-control" placeholder="Producto, marca o código" />
-            <button class="btn btn-outline-primary"><i class="bi bi-search" /></button>
+            <div class="input-group-append"><button class="btn btn-outline-primary"><i class="zmdi zmdi-search" /></button></div>
           </div>
         </div>
-        <div v-if="esAdmin()" class="col-auto ms-md-auto">
-          <button type="button" class="btn btn-primary" @click="abrirAjuste(null)"><i class="bi bi-clipboard-check me-1" />Conteo / ajuste</button>
+        <div v-if="esAdmin()" class="col-auto ml-md-auto">
+          <button type="button" class="btn btn-primary" @click="abrirAjuste(null)"><i class="zmdi zmdi-assignment-check mr-1" />Conteo / ajuste</button>
         </div>
       </form>
       <div class="table-responsive">
-        <table class="table table-hover align-middle">
-          <thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th class="text-end">Existencia (unidades)</th><th v-if="esAdmin()" /></tr></thead>
+        <table class="table table-hover c_table theme-color align-middle">
+          <thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th class="text-right">Existencia (unidades)</th><th v-if="esAdmin()" /></tr></thead>
           <tbody>
             <tr v-for="e in lista.data" :key="e.id">
               <td>{{ e.producto.codigo }}</td>
               <td>{{ nombreProducto(e.producto) }}</td>
               <td>{{ e.ubicacion.nombre }}</td>
-              <td class="text-end fw-semibold" :class="{ 'text-danger': e.cantidad <= 0 }">{{ e.cantidad.toLocaleString('es-GT') }}</td>
-              <td v-if="esAdmin()" class="text-end">
-                <button class="btn btn-sm btn-outline-primary" title="Ajustar" @click="abrirAjuste(e)"><i class="bi bi-pencil-square" /></button>
+              <td class="text-right font-weight-bold" :class="{ 'text-danger': e.cantidad <= 0 }">{{ e.cantidad.toLocaleString('es-GT') }}</td>
+              <td v-if="esAdmin()" class="text-right">
+                <button class="btn btn-sm btn-outline-primary" title="Ajustar" @click="abrirAjuste(e)"><i class="zmdi zmdi-edit" /></button>
               </td>
             </tr>
             <tr v-if="!lista.data.length"><td colspan="5" class="text-center text-muted py-4">Sin existencias registradas</td></tr>
@@ -100,7 +100,7 @@ onMounted(async () => {
       </div>
       <div class="col-6">
         <label class="form-label">Ubicación</label>
-        <select v-model="ajuste.ubicacionId" class="form-select" required>
+        <select v-model="ajuste.ubicacionId" class="form-control" required>
           <option v-for="u in ubicaciones" :key="u.id" :value="u.id">{{ u.nombre }}</option>
         </select>
       </div>

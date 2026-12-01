@@ -1,158 +1,128 @@
-/* Identidad visual Plastifiesta: colores tomados del logotipo. */
+/* Plastifiesta sobre la plantilla Aero de ACYSA (src/plantilla), con la paleta acordada con el cliente.
+   Solo estos seis colores (más blanco): no agregar otros. */
 :root {
-  --pf-azul: #011a51; /* azul marino del escudo (color principal) */
-  --pf-azul-rey: #0641a8; /* azul de la gorra */
-  --pf-azul-oscuro: #00123a;
-  --pf-dorado: #fdc834; /* dorado del listón */
-  --pf-fondo: #f3f5fa;
-  --pf-sidebar: 250px;
-
-  --bs-primary: var(--pf-azul);
-  --bs-primary-rgb: 1, 26, 81;
-  --bs-warning: var(--pf-dorado);
-  --bs-warning-rgb: 253, 200, 52;
-  --bs-link-color: var(--pf-azul-rey);
-  --bs-link-color-rgb: 6, 65, 168;
-  --bs-link-hover-color: var(--pf-azul);
-  --bs-link-hover-color-rgb: 1, 26, 81;
-  --bs-body-bg: var(--pf-fondo);
-  --bs-border-radius: 0.5rem;
+  --pf-oscuro: #171a21;
+  --pf-azul: #011a51;
+  --pf-rojo: #d94343;
+  --pf-verde: #258653;
+  --pf-amarillo: #fdbc28;
+  --pf-fondo: #f7f8fa;
 }
 
-.btn-primary {
-  --bs-btn-bg: var(--pf-azul);
-  --bs-btn-border-color: var(--pf-azul);
-  --bs-btn-hover-bg: var(--pf-azul-rey);
-  --bs-btn-hover-border-color: var(--pf-azul-rey);
-  --bs-btn-active-bg: var(--pf-azul-oscuro);
-  --bs-btn-active-border-color: var(--pf-azul-oscuro);
-  --bs-btn-disabled-bg: var(--pf-azul);
-  --bs-btn-disabled-border-color: var(--pf-azul);
+body {
+  font-family: 'Comfortaa', sans-serif;
+  background: var(--pf-fondo);
+  color: var(--pf-oscuro);
 }
-.btn-outline-primary {
-  --bs-btn-color: var(--pf-azul);
-  --bs-btn-border-color: var(--pf-azul);
-  --bs-btn-hover-bg: var(--pf-azul);
-  --bs-btn-hover-border-color: var(--pf-azul);
-  --bs-btn-active-bg: var(--pf-azul);
-  --bs-btn-active-border-color: var(--pf-azul);
+section.content,
+.card .header,
+.block-header h2 {
+  color: var(--pf-oscuro);
 }
-.btn-warning {
-  --bs-btn-color: var(--pf-azul);
-  --bs-btn-bg: var(--pf-dorado);
-  --bs-btn-border-color: var(--pf-dorado);
-  --bs-btn-hover-color: var(--pf-azul);
-  --bs-btn-hover-bg: #ffd75e;
-  --bs-btn-hover-border-color: #ffd75e;
-  --bs-btn-active-bg: #e8b21f;
+section.content {
+  background: var(--pf-fondo);
 }
-.form-control:focus,
-.form-select:focus,
-.form-check-input:focus {
-  border-color: var(--pf-azul-rey);
-  box-shadow: 0 0 0 0.2rem rgba(6, 65, 168, 0.2);
-}
-.form-check-input:checked {
-  background-color: var(--pf-azul);
-  border-color: var(--pf-azul);
-}
-
-/* --- Layout --- */
-.pf-sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: var(--pf-sidebar);
-  background: var(--pf-azul);
-  color: #fff;
-  overflow-y: auto;
-  z-index: 1040;
-  transition: transform 0.2s;
-}
-.pf-sidebar .marca {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-weight: 700;
-  font-size: 1.2rem;
-  color: var(--pf-dorado);
-}
-.pf-sidebar .marca img {
-  width: 48px;
-  height: 48px;
-}
-.pf-sidebar .grupo {
-  padding: 0.9rem 1.2rem 0.3rem;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
-}
-.pf-sidebar a {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.55rem 1.2rem;
-  color: rgba(255, 255, 255, 0.85);
-  text-decoration: none;
-  border-left: 3px solid transparent;
-}
-.pf-sidebar a:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-}
-.pf-sidebar a.router-link-exact-active {
-  background: rgba(253, 200, 52, 0.12);
-  border-left-color: var(--pf-dorado);
-  color: var(--pf-dorado);
-}
-.pf-main {
-  margin-left: var(--pf-sidebar);
-  min-height: 100vh;
-}
-.pf-topbar {
-  background: #fff;
-  border-bottom: 3px solid var(--pf-dorado);
-  padding: 0.6rem 1rem;
-  position: sticky;
-  top: 0;
-  z-index: 1030;
-}
-.pf-contenido {
-  padding: 1rem;
-}
-.pf-velo {
-  display: none;
-}
-@media (max-width: 991.98px) {
-  .pf-sidebar {
-    transform: translateX(-100%);
-  }
-  .pf-sidebar.abierto {
-    transform: none;
-  }
-  .pf-sidebar.abierto + .pf-velo {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.4);
-    z-index: 1035;
-  }
-  .pf-main {
-    margin-left: 0;
-  }
-}
-
-.card {
-  border: 0;
-  box-shadow: 0 1px 3px rgba(1, 26, 81, 0.08);
-}
-.table th {
+a,
+.btn-link {
   color: var(--pf-azul);
-  font-weight: 600;
-  white-space: nowrap;
 }
+
+/* Botones: neutros en oscuro, advertencia en amarillo con texto oscuro. */
+.btn-default,
+.btn-secondary {
+  background-color: var(--pf-oscuro) !important;
+  border-color: var(--pf-oscuro) !important;
+  color: #fff !important;
+}
+/* La plantilla no define los botones "outline": se arman con la paleta. */
+.btn-outline-primary { --pf-c: var(--pf-azul); }
+.btn-outline-secondary { --pf-c: var(--pf-oscuro); }
+.btn-outline-danger { --pf-c: var(--pf-rojo); }
+.btn-outline-success { --pf-c: var(--pf-verde); }
+[class*='btn-outline-'] {
+  background-color: transparent;
+  color: var(--pf-c);
+  border: 1px solid var(--pf-c);
+}
+[class*='btn-outline-']:not(:disabled):hover,
+[class*='btn-outline-'].active {
+  background-color: var(--pf-c);
+  color: #fff;
+}
+.btn-link,
+.btn-link:hover {
+  background-color: transparent;
+}
+.btn-warning,
+.btn-warning:hover,
+.btn-warning:focus,
+.badge-warning {
+  color: var(--pf-oscuro) !important;
+}
+.btn {
+  border-radius: 0.35rem;
+}
+.form-control:focus {
+  border-color: var(--pf-azul);
+  box-shadow: 0 0 0 0.2rem rgba(1, 26, 81, 0.15);
+}
+
+/* Sidebar con el logo de Plastifiesta. */
+.sidebar .navbar-brand img {
+  width: 42px;
+  height: 42px;
+}
+.sidebar .navbar-brand span {
+  color: var(--pf-azul);
+  font-weight: 700;
+}
+.sidebar .menu .list .ml-menu li.active > a {
+  color: var(--pf-azul);
+  font-weight: 700;
+}
+.sidebar .menu .list a {
+  cursor: pointer;
+}
+.overlay-open .overlay {
+  display: block;
+}
+.overlay-open .sidebar {
+  z-index: 1000;
+}
+.block-header .mobile_menu {
+  z-index: 1030; /* debajo de los modales (la plantilla usa 9999 y tapa el botón cerrar) */
+}
+/* Submenú desplegado (en el menú de íconos se abre al pasar el mouse, como en la plantilla). */
+body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
+  display: block;
+}
+
+/* Utilidades de Bootstrap 5 que usan las vistas (la plantilla trae Bootstrap 4.2). */
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.row.g-2 > * { margin-bottom: 0.5rem; }
+.row.g-3 > * { margin-bottom: 1rem; }
+.fs-1 { font-size: 2.5rem; }
+.fs-3 { font-size: 1.75rem; }
+.fs-4 { font-size: 1.5rem; }
+.fs-5 { font-size: 1.25rem; }
+.form-label { display: inline-block; margin-bottom: 0.35rem; }
+.table.align-middle td,
+.table.align-middle th { vertical-align: middle; }
+.table.c_table tr td { white-space: normal; }
+.card .body + .body { padding-top: 0; }
+
+/* Modal: pantalla completa en celular. */
+.modal-dialog.modal-xl { max-width: 1140px; }
+.modal-body { max-height: calc(100vh - 200px); overflow-y: auto; }
+.modal-header { background: var(--pf-azul); color: #fff; }
+.modal-header .close { color: #fff !important; opacity: 0.9; text-shadow: none; }
+@media (max-width: 575.98px) {
+  .modal-dialog { margin: 0; max-width: none; min-height: 100%; }
+  .modal-content { min-height: 100vh; border-radius: 0; }
+  .modal-body { max-height: none; }
+}
+
 .kpi .valor {
   font-size: 1.6rem;
   font-weight: 700;
@@ -170,10 +140,16 @@
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .sidebar,
+  .navbar-right,
+  .mobile_menu {
     display: none !important;
   }
-  body {
+  body,
+  section.content {
     background: #fff;
+    margin: 0 !important;
+    border: 0;
   }
 }

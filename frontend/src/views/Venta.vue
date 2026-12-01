@@ -73,7 +73,7 @@ async function cobrar() {
       title: `Venta #${venta.id} registrada`,
       html: `Total <b>${q(venta.total)}</b>` + (efectivo.value !== '' ? `<br>Vuelto <b class="fs-3">${q(deCentavos(vuelto.value))}</b>` : ''),
       showCancelButton: true,
-      confirmButtonText: '<i class="bi bi-printer"></i> Imprimir comprobante',
+      confirmButtonText: '<i class="zmdi zmdi-print"></i> Imprimir comprobante',
       cancelButtonText: 'Siguiente venta',
     })
     if (r.isConfirmed) window.open(`/comprobante/${venta.id}`, '_blank')
@@ -94,17 +94,17 @@ async function cobrar() {
   <div class="row g-3 pos">
     <div class="col-12 col-xl-8">
       <div class="card mb-3">
-        <div class="card-body">
+        <div class="body">
           <div class="row g-2 mb-3">
             <div class="col-12 col-md-4">
               <label class="form-label small mb-1">Ubicación</label>
-              <select v-model="ubicacionId" class="form-select">
+              <select v-model="ubicacionId" class="form-control">
                 <option v-for="u in ubicaciones" :key="u.id" :value="u.id">{{ u.nombre }}</option>
               </select>
             </div>
             <div class="col-8 col-md-5">
               <label class="form-label small mb-1">Cliente</label>
-              <select v-model="clienteId" class="form-select">
+              <select v-model="clienteId" class="form-control">
                 <option value="">Consumidor final</option>
                 <option v-for="c in clientes" :key="c.id" :value="c.id">{{ c.nombre }}</option>
               </select>
@@ -122,13 +122,13 @@ async function cobrar() {
         <div class="table-responsive">
           <table class="table align-middle mb-0">
             <thead>
-              <tr><th>Producto</th><th>Precio</th><th style="width: 150px">Cantidad</th><th class="text-end">Subtotal</th><th /></tr>
+              <tr><th>Producto</th><th>Precio</th><th style="width: 150px">Cantidad</th><th class="text-right">Subtotal</th><th /></tr>
             </thead>
             <tbody>
               <tr v-for="(l, i) in lineas" :key="l.producto.id">
                 <td>
                   {{ nombreProducto(l.producto) }}
-                  <small class="d-block" :class="l.cantidad > l.producto.existencia ? 'text-danger fw-bold' : 'text-muted'">
+                  <small class="d-block" :class="l.cantidad > l.producto.existencia ? 'text-danger font-weight-bold' : 'text-muted'">
                     {{ l.producto.existencia }} en existencia
                   </small>
                 </td>
@@ -149,16 +149,16 @@ async function cobrar() {
                 </td>
                 <td>
                   <div class="input-group">
-                    <button class="btn btn-outline-secondary" :disabled="l.cantidad <= 1" @click="l.cantidad--"><i class="bi bi-dash" /></button>
+                    <div class="input-group-prepend"><button class="btn btn-outline-secondary" :disabled="l.cantidad <= 1" @click="l.cantidad--"><i class="zmdi zmdi-minus" /></button></div>
                     <input v-model.number="l.cantidad" type="number" min="1" class="form-control text-center px-1" />
-                    <button class="btn btn-outline-secondary" @click="l.cantidad++"><i class="bi bi-plus" /></button>
+                    <div class="input-group-append"><button class="btn btn-outline-secondary" @click="l.cantidad++"><i class="zmdi zmdi-plus" /></button></div>
                   </div>
                 </td>
-                <td class="text-end fw-semibold">{{ q(deCentavos(subtotal(l))) }}</td>
-                <td><button class="btn btn-outline-danger" title="Quitar" @click="lineas.splice(i, 1)"><i class="bi bi-x-lg" /></button></td>
+                <td class="text-right font-weight-bold">{{ q(deCentavos(subtotal(l))) }}</td>
+                <td><button class="btn btn-outline-danger" title="Quitar" @click="lineas.splice(i, 1)"><i class="zmdi zmdi-close" /></button></td>
               </tr>
               <tr v-if="!lineas.length">
-                <td colspan="5" class="text-center text-muted py-5"><i class="bi bi-upc-scan fs-1 d-block" />Escanee un producto para empezar</td>
+                <td colspan="5" class="text-center text-muted py-5"><i class="zmdi zmdi-scanner fs-1 d-block" />Escanee un producto para empezar</td>
               </tr>
             </tbody>
           </table>
@@ -168,19 +168,19 @@ async function cobrar() {
 
     <div class="col-12 col-xl-4">
       <div class="card position-sticky" style="top: 80px">
-        <div class="card-body">
+        <div class="body">
           <div class="text-muted">Total</div>
           <div class="total mb-3">{{ q(deCentavos(total)) }}</div>
           <label class="form-label" for="efectivo">Efectivo recibido</label>
           <div class="input-group input-group-lg mb-2">
-            <span class="input-group-text">Q</span>
+            <div class="input-group-prepend"><span class="input-group-text">Q</span></div>
             <input id="efectivo" v-model="efectivo" type="number" min="0" step="0.01" class="form-control" @keydown.enter="cobrar" />
           </div>
           <div v-if="efectivo !== ''" class="fs-4 mb-3" :class="vuelto < 0 ? 'text-danger' : 'text-success'">
             {{ vuelto < 0 ? 'Falta' : 'Vuelto' }}: <b>{{ q(deCentavos(Math.abs(vuelto))) }}</b>
           </div>
-          <button class="btn btn-warning btn-lg w-100 fs-4 fw-bold" :disabled="!lineas.length || enviando || !ubicacionId" @click="cobrar">
-            <span v-if="enviando" class="spinner-border me-2" /><i v-else class="bi bi-cash-coin me-2" />Cobrar
+          <button class="btn btn-warning btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId" @click="cobrar">
+            <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-money mr-2" />Cobrar
           </button>
           <button v-if="lineas.length" class="btn btn-link text-danger w-100 mt-2" @click="lineas = []">Vaciar carrito</button>
         </div>

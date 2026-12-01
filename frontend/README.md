@@ -1,6 +1,6 @@
 # Plastifiesta · frontend
 
-Vue 3 (`<script setup>`) + Vite + Vue Router + Bootstrap 5 + Bootstrap Icons + SweetAlert2.
+Vue 3 (`<script setup>`) + Vite + Vue Router + SweetAlert2, con la plantilla Aero de ACYSA (Bootstrap 4.2 + Material Design Iconic Font).
 
 Repositorio: https://github.com/titomon98/plastifiesta
 
@@ -14,7 +14,9 @@ En producción, si la API está en otro dominio, definir `VITE_API_URL` (por eje
 
 ## Estructura
 
-- `src/estilos.css`: colores de la marca (variables `--pf-*`) y ajustes sobre Bootstrap.
+- `src/plantilla/`: CSS y fuentes de la plantilla de ACYSA, ya con la paleta de Plastifiesta.
+- `src/estilos.css`: paleta (variables `--pf-*`) y ajustes sobre la plantilla. No agregar otros colores.
+- `views/Layout.vue`: menú lateral de la plantilla (completo ≥ 1170 px, íconos en tablet, desplegable en celular).
 - `src/api.js`: llamadas al backend, sesión, avisos.
 - `src/catalogos.js` + `views/Catalogo.vue`: una sola pantalla de mantenimiento configurable (categorías, ubicaciones, clientes, proveedores, usuarios, productos).
 - `views/Venta.vue`: mostrador con lector de código de barras (el lector escribe en el campo y envía Enter), los tres precios visibles y cálculo de vuelto.

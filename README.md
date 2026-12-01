@@ -7,7 +7,7 @@ Repositorio: https://github.com/titomon98/plastifiesta
 | Carpeta | Qué es |
 | --- | --- |
 | [`backend/`](backend) | API REST en NestJS 12 + TypeORM + MySQL, autenticación JWT |
-| [`frontend/`](frontend) | Vue 3 + Vite + Bootstrap 5 con la identidad visual de Plastifiesta |
+| [`frontend/`](frontend) | Vue 3 + Vite con la plantilla Aero de ACYSA y la paleta de Plastifiesta |
 | [`identidad/`](identidad) | Logotipo original entregado por el cliente |
 | [`CLAUDE.md`](CLAUDE.md) | Alcance, reglas de negocio y forma de trabajo |
 
@@ -37,13 +37,18 @@ En el primer arranque el backend crea las tablas (`DB_SYNC=true`), el usuario ad
 
 ## Identidad visual
 
-Colores extraídos del logotipo (variables en [`frontend/src/estilos.css`](frontend/src/estilos.css)):
+Plantilla Aero de la agrodistribuidora ACYSA (Bootstrap 4.2, íconos Material Design Iconic, fuente Comfortaa), en [`frontend/src/plantilla`](frontend/src/plantilla), con la paleta acordada con el cliente. **Solo estos colores** (variables en [`frontend/src/estilos.css`](frontend/src/estilos.css)):
 
 | Variable | Color | Uso |
 | --- | --- | --- |
-| `--pf-azul` | `#011a51` | Principal: menú, botones, encabezados |
-| `--pf-azul-rey` | `#0641a8` | Enlaces, foco, degradado del login |
-| `--pf-dorado` | `#fdc834` | Acentos: botón Cobrar, opción activa del menú |
+| `--pf-azul` | `#011a51` | Principal: botones, encabezados de tablas, menú activo |
+| `--pf-amarillo` | `#fdbc28` | Acentos: botón Cobrar, advertencias |
+| `--pf-rojo` | `#d94343` | Errores, anular, eliminar |
+| `--pf-verde` | `#258653` | Éxito, estados activos |
+| `--pf-oscuro` | `#171a21` | Texto y botones neutros |
+| `--pf-fondo` | `#f7f8fa` | Fondo |
+
+Responde a computadora (menú completo), tablet (menú de íconos) y celular (menú que se abre encima).
 
 ## Roles
 

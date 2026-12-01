@@ -98,39 +98,39 @@ onMounted(cargar)
 
 <template>
   <div class="card">
-    <div class="card-body">
+    <div class="body">
       <p v-if="c.ayuda" class="text-muted small">{{ c.ayuda }}</p>
       <form class="row g-2 align-items-center mb-3" @submit.prevent="buscar">
         <div class="col-12 col-md-6">
           <div class="input-group">
             <input v-model="filtro.q" class="form-control" placeholder="Buscar..." />
-            <button class="btn btn-outline-primary"><i class="bi bi-search" /></button>
+            <div class="input-group-append"><button class="btn btn-outline-primary"><i class="zmdi zmdi-search" /></button></div>
           </div>
         </div>
         <div class="col-auto">
-          <select v-model="filtro.activo" class="form-select" @change="buscar">
+          <select v-model="filtro.activo" class="form-control" @change="buscar">
             <option :value="true">Activos</option>
             <option :value="false">Inactivos</option>
           </select>
         </div>
-        <div v-if="puedeEditar" class="col-auto ms-md-auto">
-          <button type="button" class="btn btn-primary" @click="abrir(null)"><i class="bi bi-plus-lg me-1" />Nuevo</button>
+        <div v-if="puedeEditar" class="col-auto ml-md-auto">
+          <button type="button" class="btn btn-primary" @click="abrir(null)"><i class="zmdi zmdi-plus mr-1" />Nuevo</button>
         </div>
       </form>
 
       <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover c_table theme-color align-middle">
           <thead>
             <tr>
               <th v-for="col in columnas" :key="col.label">{{ col.label }}</th>
-              <th v-if="puedeEditar" class="text-end">Opciones</th>
+              <th v-if="puedeEditar" class="text-right">Opciones</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="fila in lista.data" :key="fila.id">
-              <td v-for="col in columnas" :key="col.label" :class="{ 'text-end': col.formato === 'q' }">{{ mostrar(col, fila) }}</td>
-              <td v-if="puedeEditar" class="text-end text-nowrap">
-                <button class="btn btn-sm btn-outline-primary me-1" title="Editar" @click="abrir(fila)"><i class="bi bi-pencil" /></button>
+              <td v-for="col in columnas" :key="col.label" :class="{ 'text-right': col.formato === 'q' }">{{ mostrar(col, fila) }}</td>
+              <td v-if="puedeEditar" class="text-right text-nowrap">
+                <button class="btn btn-sm btn-outline-primary mr-1" title="Editar" @click="abrir(fila)"><i class="zmdi zmdi-edit" /></button>
                 <button
                   v-if="esAdmin()"
                   class="btn btn-sm"
@@ -138,7 +138,7 @@ onMounted(cargar)
                   :title="fila.activo ? 'Desactivar' : 'Activar'"
                   @click="cambiarActivo(fila)"
                 >
-                  <i class="bi" :class="fila.activo ? 'bi-trash' : 'bi-check-lg'" />
+                  <i class="zmdi" :class="fila.activo ? 'zmdi-delete' : 'zmdi-check'" />
                 </button>
               </td>
             </tr>
@@ -161,13 +161,13 @@ onMounted(cargar)
         </div>
         <template v-else>
           <label :for="f.key" class="form-label">{{ f.label }}<span v-if="f.requerido" class="text-danger"> *</span></label>
-          <select v-if="f.tipo === 'select'" :id="f.key" v-model="editando[f.key]" class="form-select" :required="f.requerido">
+          <select v-if="f.tipo === 'select'" :id="f.key" v-model="editando[f.key]" class="form-control" :required="f.requerido">
             <option v-if="!f.requerido" value="">— Ninguna —</option>
             <option v-for="o in f.opciones ?? opciones[f.key] ?? []" :key="o.id" :value="o.id">{{ o.nombre }}</option>
           </select>
           <textarea v-else-if="f.tipo === 'area'" :id="f.key" v-model="editando[f.key]" class="form-control" rows="2" />
           <div v-else-if="f.tipo === 'dinero'" class="input-group">
-            <span class="input-group-text">Q</span>
+            <div class="input-group-prepend"><span class="input-group-text">Q</span></div>
             <input :id="f.key" v-model="editando[f.key]" type="number" min="0" step="0.01" class="form-control" :required="f.requerido" />
           </div>
           <input
