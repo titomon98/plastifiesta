@@ -1,0 +1,144 @@
+# Plastifiesta – Sistema web de inventario, ventas y caja
+
+Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **productos desechables** (vasos, cubiertos, bolsas, etc.) y también algunos **productos con fecha de vencimiento** (gelatina, chocolate, insumos para granizadas), al por mayor y al detalle.
+
+- **Cliente:** Danny (Dani), ex alumno del desarrollador y emprendedor. Es el dueño y será el **administrador** del sistema.
+- **Desarrollador:** Ing. Arturo Monterroso.
+- **Idioma:** toda la interfaz y los textos visibles en **español (Guatemala)**. Moneda en quetzales (Q). Fechas `dd/mm/aaaa`. Zona horaria `America/Guatemala`.
+- **Por qué existe:** Danny estudia los sábados y su hermana, que antes vigilaba el negocio, ya no podrá hacerlo. Necesita **control** del inventario, las ventas, la caja y el dinero sin estar presente. Los empleados solo venden: no deben ver costos ni ganancias.
+- **Plazo:** el desarrollador quiere entregarlo **antes del viernes 11 de diciembre de 2026**. Priorizar el flujo central (ver "Orden de trabajo").
+
+## Base técnica
+
+- **Repositorio:** https://github.com/titomon98/plastifiesta (rama `main`). Dos proyectos: `backend/` y `frontend/`.
+- El proyecto parte del **sistema de la agrodistribuidora** del desarrollador (Laravel 5.8 + Vue 2, inventario y ventas), ya migrado a este repositorio: su estructura y módulos se adaptaron aquí y la carpeta original se retiró. Cambiar identidad visual y adaptar reglas de negocio.
+- **Stack real (decidido por el desarrollador el 01/12/2026):** backend NestJS 12 + TypeScript (ESM) + TypeORM + **MySQL**, autenticación JWT (`@nestjs/jwt` con guard global y `@SoloAdmin()`); frontend Vue 3 + Vite + Vue Router + Bootstrap 5. Ver `README.md` de cada carpeta.
+- Es un **sistema web** (no de escritorio). Accesible desde computadora, tablet y celular. **Requiere conexión a internet**; no se construye modo sin conexión.
+- Proyecto independiente: su propio repositorio, esquema de base de datos y configuración. No compartir código ni datos con la agrodistribuidora.
+
+## Identidad visual
+
+- Nombre: **Plastifiesta**. El cliente ya entregó el **logotipo**; usarlo en el login, el menú, los comprobantes impresos y el favicon.
+- Paleta: se construye a partir del **azul del logo** (acordado con el cliente). Extraer el color exacto del archivo del logo, no inventarlo. Definir los colores como variables y reemplazar los de la plantilla base.
+- Estilo: limpio y práctico. La pantalla de ventas debe ser rápida y con botones grandes, porque se usará en el mostrador.
+
+## Alcance (8 módulos)
+
+### 1. Bodega y compras
+- Proveedores y compras con **costo de compra**.
+- Entradas, salidas y **traslados entre ubicaciones**; existencias **por ubicación**.
+- **Equivalencias de unidades en varios niveles**, configuradas una sola vez por producto (ver reglas de inventario).
+
+### 2. Cotizaciones
+- Crear, guardar, imprimir y **compartir por WhatsApp** (enlace `wa.me` con el mensaje o PDF listo; **no** usar la API de WhatsApp).
+- **Convertir la cotización en venta**; la mercadería se descuenta **solo al confirmar la venta**, nunca al crear la cotización.
+
+### 3. Ventas con escáner
+- Escanear el código de barras de **cada presentación** o buscar por nombre.
+- Registrar fecha, vendedor, caja, cantidad y precio. Calcular el total y el **vuelto** al ingresar el efectivo recibido.
+- Precios: ver "Reglas de precios".
+
+### 4. Caja y cierre diario
+- Apertura con **fondo inicial** y registro de quién atiende la caja.
+- Cobros en **efectivo** y por **transferencia**.
+- Al cierre: comparar **efectivo esperado vs. efectivo contado** y mostrar **faltante o sobrante**.
+
+### 5. Devoluciones y pérdidas
+- **Devolución de cliente:** si la mercadería está en buen estado, regresa al inventario disponible.
+- **Devolución a proveedor:** se descuenta del inventario.
+- **Baja manual** (dañado o vencido): fecha, responsable, motivo y lote cuando corresponda. Al confirmarla descuenta la cantidad **una sola vez** (idempotente) y registra la **pérdida al costo de compra**.
+
+### 6. Ventas al crédito y cuentas por cobrar
+- Por cliente: monto de la venta, fecha acordada de pago, abonos con fecha y **saldo pendiente**.
+- Cada abono actualiza el saldo y genera un **recibo imprimible**.
+
+### 7. Alertas de vencimiento
+- Solo para productos con vencimiento. Al recibirlos se registra **lote, cantidad, ubicación y fecha de vencimiento**.
+- Aviso informativo con **un mes de anticipación** (valor inicial, configurable): qué producto revisar, **en qué ubicación** está y **cuántas unidades quedan**.
+- El encargado registra la baja cuando retira físicamente el producto (flujo de baja manual).
+- Los desechables normales **no** tienen vencimiento.
+
+### 8. Reportes y ganancias
+- Ventas del día o de un período y productos más vendidos.
+- **Ganancia bruta** por producto y por tipo de precio (unidad, menudeo o mayoreo).
+- Reporte de unidades descartadas por daño o vencimiento y su valor **al costo de compra**.
+
+### Usuarios y carga inicial
+- Dos roles: **administrador** (acceso completo; es Danny) y **vendedor/cajero** (ventas, cotizaciones y su caja). Ver reglas de privacidad.
+- **Carga inicial de productos desde un Excel** que enviará el cliente (importador con validación y reporte de errores por fila).
+
+## Reglas de inventario y unidades
+
+- **Guardar las existencias siempre en la unidad más pequeña** (la unidad base, por ejemplo "unidad" de vaso o de bolsa) como número entero. Las presentaciones (tira, paquete, ciento, caja, millar, fardo) son equivalencias que **convierten** hacia la unidad base. Mostrar las existencias en cualquier presentación.
+- Las equivalencias son **de varios niveles y por producto**. Ejemplo real de Danny: 1 fardo de bolsas = 10,000 unidades = 20 paquetes de 500; 1 paquete de 500 = 5 paquetes de 100. Otro ejemplo: 40 tiras de 25 = 1,000 vasos.
+- Al comprar se ingresa en la presentación en que llegó ("2 fardos") y el sistema convierte. **Nadie debe calcular a mano.**
+- Cada **presentación tiene su propio código de barras**. Escanear una presentación vende esa presentación y descuenta su equivalente en unidad base.
+- Se puede vender en cualquier presentación configurada. Hay que confirmar si hará falta una presentación como "medio fardo".
+- **Marcas y variantes:** el mismo producto con distinta marca, capacidad o tamaño son **productos distintos** (por ejemplo, "Vaso marca A 500 ml" y "Vaso marca B 500 ml").
+- Toda variación de existencias se registra como **movimiento** (compra, venta, devolución, traslado, baja, ajuste), con fecha, usuario y ubicación. Las existencias son consecuencia de los movimientos; nunca editar una cantidad "a mano" sin dejar un movimiento.
+- Los movimientos de inventario y dinero se hacen en **transacciones** de base de datos. Confirmar una venta, una baja o un abono dos veces **no** debe duplicar el efecto.
+- Los productos con vencimiento llevan **lote**; sus existencias se controlan por lote y ubicación.
+- Importes en **decimal exacto**, nunca `float`. Cantidades en enteros de unidad base.
+
+## Campos del producto (en casillas separadas)
+
+Es el formato acordado con el cliente para el Excel y para el formulario de producto:
+
+- Producto, **marca**, tamaño/capacidad/presentación
+- Cantidad unitaria y **cantidad por fardo** (indicar arriba cuántas unidades tiene un fardo)
+- **Costo** de compra
+- Precio unidad, precio por ciento/menudeo y precio mayorista (los tres)
+- **Código de barras** de cada presentación
+- Fecha de vencimiento (solo si aplica)
+- **Existencia actual**, si el cliente ya tiene inventario contado
+
+## Reglas de precios
+
+- Cada producto maneja **tres niveles de precio**: unidad, menudeo y mayoreo. Ejemplo de Danny: una tira de vasos a Q8; llevando 100 sale a Q7; por caja es aún menor.
+- **El vendedor escoge el precio al vender**, porque en el negocio no hay un precio fijo. El sistema debe **mostrar los tres precios como referencia** (los vendedores no siempre los recuerdan), **seleccionar por defecto el precio público** y **registrar cuál precio se eligió** en cada venta.
+- El precio elegido queda en el detalle de la venta, y de ahí salen los reportes por tipo de precio.
+- Los umbrales por cantidad (por ejemplo, "desde 100 unidades es mayoreo") se mencionaron como referencia. Hasta que se confirme, **no** aplicar el precio de forma automática y forzada.
+
+## Privacidad por rol (importante)
+
+- Solo el **administrador** ve: costos de compra, precios de proveedores, compras, ganancias y reportes de ganancia/pérdida.
+- El **vendedor/cajero** solo ve precios de venta, existencias, sus ventas y su caja. **No** debe poder verlos en pantalla, en reportes, ni en las respuestas de la API.
+- Aplicar esta regla **en el backend** (no solo ocultando botones en el frontend). Probar con un usuario vendedor que ningún endpoint devuelva costos.
+- Cada persona tiene su propio usuario para saber quién atendió cada caja y cada baja. No compartir usuarios.
+
+## Fuera de alcance (no construir sin instrucción expresa)
+
+- **Facturación electrónica (FEL / certificador de la SAT).** Las facturas se hacen a mano por ahora. El NIT del cliente está en trámite. No integrar ningún certificador.
+- Control de asistencia del personal.
+- Contabilidad completa (libros, impuestos, planillas).
+- Tienda en línea, pagos en línea, API de WhatsApp para envíos automáticos, aplicación móvil nativa, modo sin conexión.
+- Compra o configuración de equipo (lector de código de barras, impresoras, etiquetas, computadoras). El lector de código de barras USB funciona como teclado: el sistema solo debe aceptar el código escrito en el campo de búsqueda/venta.
+
+Si algo no está en este archivo, **preguntar al desarrollador** en lugar de suponerlo. Cualquier cambio de alcance se cotiza aparte con el cliente.
+
+## Orden de trabajo sugerido
+
+1. Base: copiar/adaptar el sistema de la agrodistribuidora, identidad visual de Plastifiesta, roles y login.
+2. Productos con presentaciones y equivalencias, importador de Excel, bodega, ubicaciones y compras.
+3. Ventas con escáner y precios, caja y cierre diario.
+4. Reportes de ventas y ganancias; devoluciones y bajas.
+5. Cuentas por cobrar con recibos.
+6. Lotes con alertas de vencimiento.
+7. Cotizaciones con envío por WhatsApp.
+8. Pruebas con datos reales del Excel del cliente, respaldo y despliegue.
+
+## Forma de trabajo
+
+- Trabajar **módulo por módulo**: antes de empezar uno, explicar en pocas líneas qué se va a hacer y esperar confirmación del desarrollador. Antes de cambios grandes (esquema de base de datos, dependencias, estructura), también.
+- Separar **decisiones visuales** (se pueden proponer) de **decisiones de lógica de negocio** (se confirman con el desarrollador).
+- Un módulo está **terminado** cuando: funciona de punta a punta con datos de prueba, respeta los permisos por rol, compila sin errores nuevos y el desarrollador lo revisó.
+- Si el desarrollador da una instrucción que contradice este archivo, seguir al desarrollador y sugerir actualizar el archivo.
+
+## Pendientes por confirmar
+
+- Si los precios por cantidad se **sugerirán** automáticamente (umbrales por producto) o solo se muestran como referencia.
+- Si el efectivo esperado del cierre debe **incluir los abonos** cobrados en efectivo (por defecto, sí).
+- Si hará falta vender por "medio fardo" u otras presentaciones intermedias.
+- Cuántas ubicaciones tiene la bodega y su nombre.
+- Número aproximado de productos del catálogo (Danny lo preguntó y falta definir).
+- Si el cliente tiene identidad de colores además del logo (el azul del logo se usa mientras tanto).

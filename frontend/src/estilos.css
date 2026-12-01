@@ -1,0 +1,179 @@
+/* Identidad visual Plastifiesta: colores tomados del logotipo. */
+:root {
+  --pf-azul: #011a51; /* azul marino del escudo (color principal) */
+  --pf-azul-rey: #0641a8; /* azul de la gorra */
+  --pf-azul-oscuro: #00123a;
+  --pf-dorado: #fdc834; /* dorado del listón */
+  --pf-fondo: #f3f5fa;
+  --pf-sidebar: 250px;
+
+  --bs-primary: var(--pf-azul);
+  --bs-primary-rgb: 1, 26, 81;
+  --bs-warning: var(--pf-dorado);
+  --bs-warning-rgb: 253, 200, 52;
+  --bs-link-color: var(--pf-azul-rey);
+  --bs-link-color-rgb: 6, 65, 168;
+  --bs-link-hover-color: var(--pf-azul);
+  --bs-link-hover-color-rgb: 1, 26, 81;
+  --bs-body-bg: var(--pf-fondo);
+  --bs-border-radius: 0.5rem;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--pf-azul);
+  --bs-btn-border-color: var(--pf-azul);
+  --bs-btn-hover-bg: var(--pf-azul-rey);
+  --bs-btn-hover-border-color: var(--pf-azul-rey);
+  --bs-btn-active-bg: var(--pf-azul-oscuro);
+  --bs-btn-active-border-color: var(--pf-azul-oscuro);
+  --bs-btn-disabled-bg: var(--pf-azul);
+  --bs-btn-disabled-border-color: var(--pf-azul);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--pf-azul);
+  --bs-btn-border-color: var(--pf-azul);
+  --bs-btn-hover-bg: var(--pf-azul);
+  --bs-btn-hover-border-color: var(--pf-azul);
+  --bs-btn-active-bg: var(--pf-azul);
+  --bs-btn-active-border-color: var(--pf-azul);
+}
+.btn-warning {
+  --bs-btn-color: var(--pf-azul);
+  --bs-btn-bg: var(--pf-dorado);
+  --bs-btn-border-color: var(--pf-dorado);
+  --bs-btn-hover-color: var(--pf-azul);
+  --bs-btn-hover-bg: #ffd75e;
+  --bs-btn-hover-border-color: #ffd75e;
+  --bs-btn-active-bg: #e8b21f;
+}
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--pf-azul-rey);
+  box-shadow: 0 0 0 0.2rem rgba(6, 65, 168, 0.2);
+}
+.form-check-input:checked {
+  background-color: var(--pf-azul);
+  border-color: var(--pf-azul);
+}
+
+/* --- Layout --- */
+.pf-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--pf-sidebar);
+  background: var(--pf-azul);
+  color: #fff;
+  overflow-y: auto;
+  z-index: 1040;
+  transition: transform 0.2s;
+}
+.pf-sidebar .marca {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--pf-dorado);
+}
+.pf-sidebar .marca img {
+  width: 48px;
+  height: 48px;
+}
+.pf-sidebar .grupo {
+  padding: 0.9rem 1.2rem 0.3rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+.pf-sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 1.2rem;
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+.pf-sidebar a:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.pf-sidebar a.router-link-exact-active {
+  background: rgba(253, 200, 52, 0.12);
+  border-left-color: var(--pf-dorado);
+  color: var(--pf-dorado);
+}
+.pf-main {
+  margin-left: var(--pf-sidebar);
+  min-height: 100vh;
+}
+.pf-topbar {
+  background: #fff;
+  border-bottom: 3px solid var(--pf-dorado);
+  padding: 0.6rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+}
+.pf-contenido {
+  padding: 1rem;
+}
+.pf-velo {
+  display: none;
+}
+@media (max-width: 991.98px) {
+  .pf-sidebar {
+    transform: translateX(-100%);
+  }
+  .pf-sidebar.abierto {
+    transform: none;
+  }
+  .pf-sidebar.abierto + .pf-velo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 1035;
+  }
+  .pf-main {
+    margin-left: 0;
+  }
+}
+
+.card {
+  border: 0;
+  box-shadow: 0 1px 3px rgba(1, 26, 81, 0.08);
+}
+.table th {
+  color: var(--pf-azul);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kpi .valor {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--pf-azul);
+}
+
+/* Pantalla de venta: botones grandes para el mostrador. */
+.pos .btn {
+  min-height: 44px;
+}
+.pos .total {
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--pf-azul);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}

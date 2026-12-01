@@ -1,0 +1,43 @@
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Cliente, Ubicacion } from '../catalogos/catalogos.entities.js';
+import { Producto, TIPOS_PRECIO, type TipoPrecio } from '../productos/producto.entity.js';
+import { Usuario } from '../usuarios/usuario.entity.js';
+
+@Entity('ventas')
+export class Venta {
+  @PrimaryGeneratedColumn() id: number;
+  @CreateDateColumn() fecha: Date;
+  /** Sin cliente = consumidor final. */
+  @Column({ type: 'int', nullable: true }) clienteId: number | null;
+  @ManyToOne(() => Cliente) @JoinColumn() cliente: Cliente | null;
+  @Column({ length: 20, default: 'CF' }) nit: string;
+  /** Vendedor que registró la venta. */
+  @Column() usuarioId: number;
+  @ManyToOne(() => Usuario) @JoinColumn() usuario: Usuario;
+  /** Ubicación de donde sale la mercadería. */
+  @Column() ubicacionId: number;
+  @ManyToOne(() => Ubicacion) @JoinColumn() ubicacion: Ubicacion;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) total: string;
+  @Column({ type: 'enum', enum: ['activa', 'anulada'], default: 'activa' }) estado: 'activa' | 'anulada';
+  @Column({ type: 'varchar', length: 255, nullable: true }) observaciones: string | null;
+  /** Llave de idempotencia: confirmar dos veces no duplica la venta ni el descuento de existencias. */
+  @Column({ type: 'varchar', length: 36, nullable: true, unique: true }) clave: string | null;
+  @OneToMany(() => DetalleVenta, (d) => d.venta) detalles: DetalleVenta[];
+}
+
+@Entity('detalle_ventas')
+export class DetalleVenta {
+  @PrimaryGeneratedColumn() id: number;
+  @Column() ventaId: number;
+  @ManyToOne(() => Venta, (v) => v.detalles) @JoinColumn() venta: Venta;
+  @Column() productoId: number;
+  @ManyToOne(() => Producto) @JoinColumn() producto: Producto;
+  /** Unidad base. */
+  @Column({ type: 'int' }) cantidad: number;
+  /** Precio que eligió el vendedor (unidad / menudeo / mayoreo): base de los reportes por tipo de precio. */
+  @Column({ type: 'enum', enum: TIPOS_PRECIO }) tipoPrecio: TipoPrecio;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) precioUnitario: string;
+  /** Costo al momento de vender, para la ganancia bruta. Solo administrador. */
+  @Column({ type: 'decimal', precision: 12, scale: 2, select: false }) costoUnitario: string;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) subtotal: string;
+}

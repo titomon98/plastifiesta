@@ -1,0 +1,56 @@
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Type } from 'class-transformer';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { SoloAdmin, UsuarioActual } from '../auth/auth.guard.js';
+import { FechasQuery } from '../compras/compras.controller.js';
+import { TIPOS_PRECIO, type TipoPrecio } from '../productos/producto.entity.js';
+import { Usuario } from '../usuarios/usuario.entity.js';
+import { VentasService } from './ventas.service.js';
+
+class DetalleVentaDto {
+  @IsInt() productoId: number;
+  @IsInt() @Min(1) cantidad: number;
+  @IsIn(TIPOS_PRECIO) tipoPrecio: TipoPrecio;
+}
+class VentaDto {
+  @IsOptional() @IsUUID() clave?: string;
+  @IsInt() ubicacionId: number;
+  @IsOptional() @IsInt() clienteId?: number;
+  @IsOptional() @IsString() @Length(1, 20) nit?: string;
+  @IsOptional() @IsString() @Length(0, 255) observaciones?: string;
+  @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => DetalleVentaDto)
+  detalles: DetalleVentaDto[];
+}
+class VentasQuery extends FechasQuery {
+  @IsOptional() @Type(() => Number) @IsInt() usuarioId?: number;
+}
+
+@Controller('ventas')
+export class VentasController {
+  constructor(private readonly svc: VentasService) {}
+
+  @Get() listar(@Query() q: VentasQuery, @UsuarioActual() u: Usuario) {
+    return this.svc.listar(q, u);
+  }
+  @Get(':id') obtener(@Param('id', ParseIntPipe) id: number, @UsuarioActual() u: Usuario) {
+    return this.svc.obtener(id, u);
+  }
+  @Post() crear(@Body() d: VentaDto, @UsuarioActual() u: Usuario) {
+    return this.svc.crear(d, u);
+  }
+  /** Pendiente de confirmar con el cliente si el vendedor puede anular. Por ahora solo administrador. */
+  @SoloAdmin() @Patch(':id/anular') anular(@Param('id', ParseIntPipe) id: number, @UsuarioActual() u: Usuario) {
+    return this.svc.anular(id, u);
+  }
+}

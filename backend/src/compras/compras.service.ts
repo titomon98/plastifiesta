@@ -1,0 +1,123 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import { codigoError } from '../common/bd.js';
+import { aCentavos, aQuetzales } from '../common/dinero.js';
+import { moverExistencia } from '../inventario/mover-existencia.js';
+import { Producto } from '../productos/producto.entity.js';
+import { Usuario } from '../usuarios/usuario.entity.js';
+import { Compra, DetalleCompra } from './compras.entities.js';
+
+export interface NuevaCompra {
+  clave?: string;
+  proveedorId: number;
+  ubicacionId: number;
+  numeroDocumento?: string;
+  descripcion?: string;
+  detalles: { productoId: number; cantidad: number; costoUnitario: string }[];
+}
+
+export interface FiltroFechas {
+  page: number;
+  limit: number;
+  desde?: string;
+  hasta?: string;
+}
+
+@Injectable()
+export class ComprasService {
+  constructor(@InjectDataSource() private readonly ds: DataSource) {}
+
+  async listar(f: FiltroFechas) {
+    const qb = this.ds
+      .getRepository(Compra)
+      .createQueryBuilder('c')
+      .leftJoinAndSelect('c.proveedor', 'pr')
+      .leftJoinAndSelect('c.usuario', 'u')
+      .leftJoinAndSelect('c.ubicacion', 'ub')
+      .orderBy('c.id', 'DESC');
+    if (f.desde) qb.andWhere("DATE(CONVERT_TZ(c.fecha, '+00:00', '-06:00')) >= :desde", { desde: f.desde });
+    if (f.hasta) qb.andWhere("DATE(CONVERT_TZ(c.fecha, '+00:00', '-06:00')) <= :hasta", { hasta: f.hasta });
+    const [data, total] = await qb.skip((f.page - 1) * f.limit).take(f.limit).getManyAndCount();
+    return { data, total, page: f.page, limit: f.limit };
+  }
+
+  async obtener(id: number) {
+    const c = await this.ds.getRepository(Compra).findOne({
+      where: { id },
+      relations: { proveedor: true, usuario: true, ubicacion: true, detalles: { producto: true } },
+    });
+    if (!c) throw new NotFoundException('Compra no encontrada');
+    return c;
+  }
+
+  /** Registra la compra, suma existencias (movimiento "compra") y actualiza el costo del producto. */
+  async crear(d: NuevaCompra, u: Usuario) {
+    if (d.clave) {
+      const previa = await this.ds.getRepository(Compra).findOneBy({ clave: d.clave });
+      if (previa) return this.obtener(previa.id);
+    }
+    try {
+      const id = await this.ds.transaction(async (m) => {
+        const lineas = d.detalles.map((x) => ({ ...x, sub: aCentavos(x.costoUnitario) * x.cantidad }));
+        const { identifiers } = await m.insert(Compra, {
+          clave: d.clave ?? null,
+          proveedorId: d.proveedorId,
+          ubicacionId: d.ubicacionId,
+          usuarioId: u.id,
+          numeroDocumento: d.numeroDocumento ?? null,
+          descripcion: d.descripcion ?? null,
+          total: aQuetzales(lineas.reduce((a, l) => a + l.sub, 0)),
+        });
+        const compraId: number = identifiers[0].id;
+        for (const l of lineas) {
+          await m.insert(DetalleCompra, {
+            compraId,
+            productoId: l.productoId,
+            cantidad: l.cantidad,
+            costoUnitario: aQuetzales(aCentavos(l.costoUnitario)),
+            subtotal: aQuetzales(l.sub),
+          });
+          await m.update(Producto, { id: l.productoId }, { costo: aQuetzales(aCentavos(l.costoUnitario)) });
+          await moverExistencia(m, {
+            productoId: l.productoId,
+            ubicacionId: d.ubicacionId,
+            cantidad: l.cantidad,
+            tipo: 'compra',
+            usuarioId: u.id,
+            referencia: `compra:${compraId}`,
+          });
+        }
+        return compraId;
+      });
+      return this.obtener(id);
+    } catch (e) {
+      // Doble envío simultáneo con la misma clave: devolver la que ya quedó registrada.
+      if (d.clave && codigoError(e) === 'ER_DUP_ENTRY') {
+        const previa = await this.ds.getRepository(Compra).findOneBy({ clave: d.clave });
+        if (previa) return this.obtener(previa.id);
+      }
+      throw e;
+    }
+  }
+
+  /** Anula una sola vez: revierte las existencias. Falla si ya se vendió esa mercadería. */
+  async anular(id: number, u: Usuario) {
+    await this.ds.transaction(async (m) => {
+      const r = await m.update(Compra, { id, estado: 'activa' }, { estado: 'anulada' });
+      if (!r.affected) throw new ConflictException('La compra no existe o ya estaba anulada');
+      const compra = await m.findOneOrFail(Compra, { where: { id }, relations: { detalles: true } });
+      for (const det of compra.detalles) {
+        await moverExistencia(m, {
+          productoId: det.productoId,
+          ubicacionId: compra.ubicacionId,
+          cantidad: -det.cantidad,
+          tipo: 'anulacion_compra',
+          usuarioId: u.id,
+          referencia: `compra:${id}`,
+        });
+      }
+    });
+    return this.obtener(id);
+  }
+}
