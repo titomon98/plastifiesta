@@ -1,11 +1,12 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, In } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { Cliente } from '../catalogos/catalogos.entities.js';
 import { codigoError } from '../common/bd.js';
 import { aCentavos, aQuetzales } from '../common/dinero.js';
 import { moverExistencia } from '../inventario/mover-existencia.js';
-import { CAMPO_PRECIO, Producto, TipoPrecio } from '../productos/producto.entity.js';
+import { cargarPresentaciones } from '../productos/cargar-presentaciones.js';
+import { CAMPO_PRECIO, TipoPrecio } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { DetalleVenta, Venta } from './ventas.entities.js';
 
@@ -15,7 +16,7 @@ export interface NuevaVenta {
   clienteId?: number;
   nit?: string;
   observaciones?: string;
-  detalles: { productoId: number; cantidad: number; tipoPrecio: TipoPrecio }[];
+  detalles: { presentacionId: number; cantidad: number; tipoPrecio: TipoPrecio }[];
 }
 
 export interface FiltroVentas {
@@ -51,14 +52,14 @@ export class VentasService {
     const where = u.rol === 'admin' ? { id } : { id, usuarioId: u.id };
     const v = await this.ds.getRepository(Venta).findOne({
       where,
-      relations: { cliente: true, usuario: true, ubicacion: true, detalles: { producto: true } },
+      relations: { cliente: true, usuario: true, ubicacion: true, detalles: { producto: true, presentacion: true } },
     });
     if (!v) throw new NotFoundException('Venta no encontrada');
     return v;
   }
 
   /**
-   * El precio sale del producto según el nivel que eligió el vendedor (no se confía en el precio del navegador).
+   * El precio sale de la presentación según el nivel que eligió el vendedor (no se confía en el precio del navegador).
    * Descuenta existencias en la misma transacción; si falta mercadería, no se registra nada.
    */
   async crear(d: NuevaVenta, u: Usuario) {
@@ -68,19 +69,18 @@ export class VentasService {
     }
     try {
       const id = await this.ds.transaction(async (m) => {
-        const ids = [...new Set(d.detalles.map((x) => x.productoId))];
-        const productos = await m
-          .createQueryBuilder(Producto, 'p')
-          .addSelect('p.costo')
-          .where({ id: In(ids), activo: true })
-          .getMany();
-        const porId = new Map(productos.map((p) => [p.id, p]));
-
+        const presentacion = await cargarPresentaciones(m, d.detalles.map((x) => x.presentacionId));
         const lineas = d.detalles.map((x) => {
-          const p = porId.get(x.productoId);
-          if (!p) throw new BadRequestException(`Producto ${x.productoId} no existe o está inactivo`);
-          const precio = aCentavos(p[CAMPO_PRECIO[x.tipoPrecio]]);
-          return { ...x, precio, costo: aCentavos(p.costo), sub: precio * x.cantidad };
+          const pr = presentacion(x.presentacionId);
+          const precio = aCentavos(pr[CAMPO_PRECIO[x.tipoPrecio]]);
+          return {
+            ...x,
+            productoId: pr.productoId,
+            unidades: pr.unidades * x.cantidad,
+            precio,
+            costo: (Number(pr.producto.costo) * pr.unidades).toFixed(6),
+            sub: precio * x.cantidad,
+          };
         });
 
         let nit = d.nit?.trim() || 'CF';
@@ -100,16 +100,18 @@ export class VentasService {
           await m.insert(DetalleVenta, {
             ventaId,
             productoId: l.productoId,
+            presentacionId: l.presentacionId,
             cantidad: l.cantidad,
+            unidades: l.unidades,
             tipoPrecio: l.tipoPrecio,
             precioUnitario: aQuetzales(l.precio),
-            costoUnitario: aQuetzales(l.costo),
+            costoUnitario: l.costo,
             subtotal: aQuetzales(l.sub),
           });
           await moverExistencia(m, {
             productoId: l.productoId,
             ubicacionId: d.ubicacionId,
-            cantidad: -l.cantidad,
+            cantidad: -l.unidades,
             tipo: 'venta',
             usuarioId: u.id,
             referencia: `venta:${ventaId}`,
@@ -137,7 +139,7 @@ export class VentasService {
         await moverExistencia(m, {
           productoId: det.productoId,
           ubicacionId: venta.ubicacionId,
-          cantidad: det.cantidad,
+          cantidad: det.unidades,
           tipo: 'anulacion_venta',
           usuarioId: u.id,
           referencia: `venta:${id}`,

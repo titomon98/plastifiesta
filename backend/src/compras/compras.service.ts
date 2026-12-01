@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { codigoError } from '../common/bd.js';
 import { aCentavos, aQuetzales } from '../common/dinero.js';
 import { moverExistencia } from '../inventario/mover-existencia.js';
+import { cargarPresentaciones } from '../productos/cargar-presentaciones.js';
 import { Producto } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { Compra, DetalleCompra } from './compras.entities.js';
@@ -14,7 +15,7 @@ export interface NuevaCompra {
   ubicacionId: number;
   numeroDocumento?: string;
   descripcion?: string;
-  detalles: { productoId: number; cantidad: number; costoUnitario: string }[];
+  detalles: { presentacionId: number; cantidad: number; costoUnitario: string }[];
 }
 
 export interface FiltroFechas {
@@ -45,13 +46,16 @@ export class ComprasService {
   async obtener(id: number) {
     const c = await this.ds.getRepository(Compra).findOne({
       where: { id },
-      relations: { proveedor: true, usuario: true, ubicacion: true, detalles: { producto: true } },
+      relations: { proveedor: true, usuario: true, ubicacion: true, detalles: { producto: true, presentacion: true } },
     });
     if (!c) throw new NotFoundException('Compra no encontrada');
     return c;
   }
 
-  /** Registra la compra, suma existencias (movimiento "compra") y actualiza el costo del producto. */
+  /**
+   * Registra la compra por presentación ("2 fardos"), suma su equivalente en unidad base
+   * (movimiento "compra") y actualiza el costo del producto por unidad base.
+   */
   async crear(d: NuevaCompra, u: Usuario) {
     if (d.clave) {
       const previa = await this.ds.getRepository(Compra).findOneBy({ clave: d.clave });
@@ -59,7 +63,12 @@ export class ComprasService {
     }
     try {
       const id = await this.ds.transaction(async (m) => {
-        const lineas = d.detalles.map((x) => ({ ...x, sub: aCentavos(x.costoUnitario) * x.cantidad }));
+        const presentacion = await cargarPresentaciones(m, d.detalles.map((x) => x.presentacionId));
+        const lineas = d.detalles.map((x) => {
+          const pr = presentacion(x.presentacionId);
+          const costo = aCentavos(x.costoUnitario);
+          return { ...x, productoId: pr.productoId, unidades: pr.unidades * x.cantidad, costo, porUnidad: pr.unidades, sub: costo * x.cantidad };
+        });
         const { identifiers } = await m.insert(Compra, {
           clave: d.clave ?? null,
           proveedorId: d.proveedorId,
@@ -74,15 +83,18 @@ export class ComprasService {
           await m.insert(DetalleCompra, {
             compraId,
             productoId: l.productoId,
+            presentacionId: l.presentacionId,
             cantidad: l.cantidad,
-            costoUnitario: aQuetzales(aCentavos(l.costoUnitario)),
+            unidades: l.unidades,
+            costoUnitario: aQuetzales(l.costo),
             subtotal: aQuetzales(l.sub),
           });
-          await m.update(Producto, { id: l.productoId }, { costo: aQuetzales(aCentavos(l.costoUnitario)) });
+          // Costo por unidad base (fardo de Q525 / 25,000 = Q0.021000).
+          await m.update(Producto, { id: l.productoId }, { costo: (l.costo / 100 / l.porUnidad).toFixed(6) });
           await moverExistencia(m, {
             productoId: l.productoId,
             ubicacionId: d.ubicacionId,
-            cantidad: l.cantidad,
+            cantidad: l.unidades,
             tipo: 'compra',
             usuarioId: u.id,
             referencia: `compra:${compraId}`,
@@ -111,7 +123,7 @@ export class ComprasService {
         await moverExistencia(m, {
           productoId: det.productoId,
           ubicacionId: compra.ubicacionId,
-          cantidad: -det.cantidad,
+          cantidad: -det.unidades,
           tipo: 'anulacion_compra',
           usuarioId: u.id,
           referencia: `compra:${id}`,

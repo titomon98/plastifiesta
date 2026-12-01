@@ -1,4 +1,5 @@
 // Datos de prueba para desarrollo: productos del Excel de ejemplo de Dani, catálogos, compras y ventas.
+// Productos con presentaciones (tira, ciento, fardo) y sus tres precios cada una.
 // Las compras y ventas pasan por la API (transacciones, existencias y movimientos reales);
 // después se reparten sus fechas entre septiembre y hoy directamente en MySQL.
 // Uso (con el backend encendido y la base sin productos): npm run datos:prueba
@@ -13,7 +14,6 @@ const azar = () => ((semilla = (semilla * 1103515245 + 12345) % 2 ** 31) / 2 ** 
 const entre = (a, b) => a + Math.floor(azar() * (b - a + 1));
 const uno = (lista) => lista[Math.floor(azar() * lista.length)];
 const algunos = (lista, n) => [...lista].sort(() => azar() - 0.5).slice(0, n);
-const dinero = (n) => Math.max(0.01, Math.round(n * 100) / 100).toFixed(2);
 
 let token;
 async function api(ruta, body) {
@@ -27,29 +27,32 @@ async function api(ruta, body) {
   return datos;
 }
 
-// Filas del Excel "Ejemplo Productos.xlsx" (01/12/2026), con estas correcciones de prueba:
-// servilleta 1,000 por fardo (decía 10,000); bandeja con división 10 paquetes por fardo (decía 250);
-// pita 12 por fardo. Los precios del Excel son por paquete y por fardo: aquí se pasan a unidad base.
-// unidad = precio unitario / paquete, menudeo = precio por mayor / paquete, mayoreo = precio por fardo / fardo.
+// Productos del Excel "Ejemplo Productos.xlsx" (01/12/2026) con sus presentaciones.
+// Correcciones de prueba: servilleta 1,000 por fardo (decía 10,000); bandeja con división 10 paquetes
+// por fardo (decía 250); pita 12 por fardo. El Excel no trae costo ni códigos: se inventan.
+// Precio: uno solo = precio unidad (menudeo y mayoreo se calculan un poco más bajos); o los tres.
 const EXCEL = [
-  // nombre, presentación, marca, por paquete, por fardo, unitario, por mayor, por fardo, categoría, vence
-  ['Bandeja', '2P', 'Rapifiesta', 50, 500, 10, 9, 80, 'Desechables'],
-  ['Cuchara para caldo', 'Normal', 'Rapifiesta', 25, 1000, 6, 5, 80, 'Desechables'],
-  ['Cuchara normal', 'Normal', 'Chinito', 25, 1000, 2.5, 2.5, 80, 'Desechables'],
-  ['Cuchara para granizada', 'Pequeña', 'Flexy', 50, 1000, 3.5, 3, 50, 'Desechables'],
-  ['Vaso duroport', '10 onz', 'Laky', 25, 1000, 8, 7, 260, 'Desechables'],
-  ['Vaso transparente', '16 onz A', 'Reyma', 25, 1000, 13, 12, 440, 'Desechables'],
-  ['Vaso duroport', '8 onz', 'Laky', 25, 1000, 6, 5.5, 190, 'Desechables'],
-  ['Vaso transparente rojo', '16 onz A', 'Plastifar', 25, 1000, 12, 11, 400, 'Desechables'],
-  ['Mayonesa', 'Galón', 'McCormick', 1, 4, 140, 135, 540, 'Alimentos', true],
-  ['Bolsa de color', '5 libras', 'Chinito', 100, 25000, 3, 12 / 5, 525, 'Bolsas'], // por mayor = paquete sellado de 500
-  ['Bolsa de color', 'Gabacha 3', 'Chinito', 100, 5000, 15, 65 / 5, 625, 'Bolsas'],
-  ['Esencia', 'Normal', 'Castilla', 1, 24, 5, 4.5, 105, 'Alimentos', true],
-  ['Tostada', 'Pequeña', 'Preferida', 25, 1000, 10, 9, 360, 'Alimentos', true],
-  ['Servilleta', 'Normal', 'Ardilla', 100, 1000, 5, 4, 35, 'Desechables'],
-  ['Bandeja', 'Con división', 'Envaica', 25, 250, 10, 9, 80, 'Desechables'],
-  ['Pita', 'Media libra', null, 1, 12, 5, 4, 35, 'Desechables'],
+  // nombre, tamaño, marca, unidad base, categoría, vence, [[presentación, unidades, precio(s)]...]
+  ['Bandeja', '2P', 'Rapifiesta', 'bandeja', 'Desechables', false, [['Paquete', 50, 10], ['Fardo', 500, 80]]],
+  ['Cuchara para caldo', 'Normal', 'Rapifiesta', 'cuchara', 'Desechables', false, [['Paquete', 25, 6], ['Fardo', 1000, 80]]],
+  ['Cuchara normal', 'Normal', 'Chinito', 'cuchara', 'Desechables', false, [['Paquete', 25, 2.5], ['Fardo', 1000, 80]]],
+  ['Cuchara para granizada', 'Pequeña', 'Flexy', 'cuchara', 'Desechables', false, [['Paquete', 50, 3.5], ['Fardo', 1000, 50]]],
+  ['Vaso duroport', '10 onz', 'Laky', 'vaso', 'Desechables', false, [['Tira', 25, 8], ['Ciento', 100, 30], ['Fardo', 1000, 260]]],
+  ['Vaso transparente', '16 onz A', 'Reyma', 'vaso', 'Desechables', false, [['Tira', 25, 13], ['Ciento', 100, 48], ['Fardo', 1000, 440]]],
+  ['Vaso duroport', '8 onz', 'Laky', 'vaso', 'Desechables', false, [['Tira', 25, 6], ['Ciento', 100, 22], ['Fardo', 1000, 190]]],
+  ['Vaso transparente rojo', '16 onz A', 'Plastifar', 'vaso', 'Desechables', false, [['Tira', 25, 12], ['Ciento', 100, 44], ['Fardo', 1000, 400]]],
+  ['Mayonesa', 'Galón', 'McCormick', 'galón', 'Alimentos', true, [['Galón', 1, [140, 137, 135]], ['Caja', 4, [540, 530, 520]]]],
+  ['Bolsa de color', '5 libras', 'Chinito', 'bolsa', 'Bolsas', false, [['Ciento', 100, 3], ['Quinientas', 500, 12], ['Fardo', 25000, 525]]],
+  // Precios que dio Danny: ciento Q15, quinientas Q65 (Q13 el ciento), fardo Q625 (Q12.50 el ciento).
+  ['Bolsa de color', 'Gabacha 3', 'Chinito', 'bolsa', 'Bolsas', false, [['Ciento', 100, [15, 14, 13]], ['Quinientas', 500, [65, 63, 60]], ['Fardo', 5000, [625, 615, 600]]]],
+  ['Esencia', 'Normal', 'Castilla', 'frasco', 'Alimentos', true, [['Frasco', 1, [5, 4.75, 4.5]], ['Caja', 24, 105]]],
+  ['Tostada', 'Pequeña', 'Preferida', 'tostada', 'Alimentos', true, [['Paquete', 25, 10], ['Fardo', 1000, 360]]],
+  ['Servilleta', 'Normal', 'Ardilla', 'servilleta', 'Desechables', false, [['Paquete', 100, 5], ['Fardo', 1000, 35]]],
+  ['Bandeja', 'Con división', 'Envaica', 'bandeja', 'Desechables', false, [['Paquete', 25, 10], ['Fardo', 250, 80]]],
+  ['Pita', 'Media libra', null, 'rollo', 'Desechables', false, [['Rollo', 1, [5, 4.5, 4]], ['Fardo', 12, 35]]],
 ];
+const redondo = (x) => (x >= 4 ? Math.round(x * 4) / 4 : Math.round(x * 20) / 20);
+const tresPrecios = (p) => (Array.isArray(p) ? p : [p, redondo(p * 0.93), redondo(p * 0.88)]).map((x) => x.toFixed(2));
 
 const CLIENTES = [
   ['Tienda La Bendición', '4521879-3'], ['Comedor Doña Mari', '7845123-1'], ['Granizadas El Oso', 'CF'],
@@ -71,21 +74,32 @@ async function main() {
   const proveedores = [];
   for (const empresa of PROVEEDORES) proveedores.push(await api('/proveedores', { empresa, telefono: `2${entre(1000000, 9999999)}` }));
 
+  // Marcas y tamaños normalizados: cada nombre una sola vez.
+  const catalogo = async (ruta, nombres) => {
+    const ids = {};
+    for (const nombre of new Set(nombres.filter(Boolean))) ids[nombre] = (await api(ruta, { nombre })).id;
+    return ids;
+  };
+  const marcas = await catalogo('/marcas', EXCEL.map((f) => f[2]));
+  const tamanos = await catalogo('/tamanos', EXCEL.map((f) => f[1]));
+
   const productos = [];
-  for (const [i, [nombre, presentacion, marca, paquete, fardo, pu, pm, pf, cat, vence]] of EXCEL.entries()) {
-    const mayoreo = pf / fardo;
+  for (const [i, [nombre, tamano, marca, unidadBase, cat, vence, pres]] of EXCEL.entries()) {
+    const [, fardo, precioFardo] = pres.at(-1);
     const p = await api('/productos', {
-      codigo: `2000000${String(i + 1).padStart(5, '0')}0`, // rango 200… = códigos internos, no chocan con códigos reales
-      nombre, marca, presentacion,
-      descripcion: `Paquete de ${paquete} · fardo/caja de ${fardo} (datos de prueba)`,
+      nombre, unidadBase, marcaId: marcas[marca] ?? null, tamanoId: tamanos[tamano] ?? null,
+      descripcion: 'Datos de prueba',
       categoriaId: categorias[cat],
-      costo: dinero(mayoreo * 0.8), // el Excel no trae costo: 80 % del precio por fardo
-      precioUnidad: dinero(pu / paquete),
-      precioMenudeo: dinero(pm / paquete),
-      precioMayoreo: dinero(mayoreo),
-      tieneVencimiento: !!vence,
+      costo: ((tresPrecios(precioFardo)[2] * 0.8) / fardo).toFixed(6), // 80 % del mayoreo del fardo, por unidad base
+      existenciaMinima: fardo * (unidadBase === 'vaso' ? 3 : 1), // alerta con menos de 1 fardo (3 en vasos)
+      tieneVencimiento: vence,
+      presentaciones: pres.map(([n, unidades, precio], j) => {
+        const [precioUnidad, precioMenudeo, precioMayoreo] = tresPrecios(precio);
+        // rango 200… = códigos internos, no chocan con códigos de barras reales
+        return { nombre: n, unidades, codigo: `200${String(i + 1).padStart(3, '0')}${String(j + 1).padStart(2, '0')}00000`, precioUnidad, precioMenudeo, precioMayoreo };
+      }),
     });
-    productos.push({ ...p, paquete, fardo });
+    productos.push(p);
   }
 
   // Fechas en hora de Guatemala (UTC−6), de 8:00 a 18:00, guardadas en UTC.
@@ -98,17 +112,20 @@ async function main() {
   for (let n = 0; n < 110; n++) {
     const c = await api('/compras', {
       proveedorId: uno(proveedores).id, ubicacionId, numeroDocumento: `FAC-${entre(10000, 99999)}`,
-      detalles: algunos(productos, entre(1, 4)).map((p) => ({ productoId: p.id, cantidad: p.fardo * entre(2, 5), costoUnitario: p.costo })),
+      detalles: algunos(productos, entre(1, 4)).map((p) => {
+        const fardo = p.presentaciones.at(-1);
+        return { presentacionId: fardo.id, cantidad: entre(2, 5), costoUnitario: (Number(p.costo) * fardo.unidades).toFixed(2) };
+      }),
     });
     fechas.compra.push([c.id, fechaEn(Math.floor((n / 110) * (dias - 2)))]);
   }
 
   for (let n = 0; n < 140; n++) {
     const detalles = algunos(productos, entre(1, 4)).map((p) => {
-      const r = azar();
-      if (r < 0.1) return { productoId: p.id, cantidad: p.fardo, tipoPrecio: 'mayoreo' };
-      const paquetes = entre(1, 8);
-      return { productoId: p.id, cantidad: p.paquete * paquetes, tipoPrecio: paquetes >= 4 ? 'menudeo' : 'unidad' };
+      const prs = p.presentaciones;
+      if (azar() < 0.1) return { presentacionId: prs.at(-1).id, cantidad: 1, tipoPrecio: azar() < 0.6 ? 'mayoreo' : 'unidad' };
+      const cantidad = entre(1, 8);
+      return { presentacionId: uno(prs.slice(0, -1)).id, cantidad, tipoPrecio: cantidad >= 4 ? 'menudeo' : 'unidad' };
     });
     const cliente = azar() < 0.35 ? uno(clientes) : null;
     const v = await api('/ventas', { ubicacionId, detalles, ...(cliente && { clienteId: cliente.id, nit: cliente.nit }) });

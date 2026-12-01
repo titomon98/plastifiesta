@@ -1,3 +1,6 @@
+import { nombrePresentacion, q } from './formato.js'
+import { extraPresentaciones } from './presentaciones.js'
+
 // Configuración de las pantallas de mantenimiento (las que en la agrodistribuidora eran *Component.vue casi iguales).
 // campo: { key, label, tipo: texto|password|dinero|select|check|area, requerido, opciones, opcionesDe, soloAdmin, ancho }
 // columna: { label, valor(fila), formato: 'q'|'bool' }
@@ -6,6 +9,20 @@ export const catalogos = {
   categorias: {
     titulo: 'Categorías',
     endpoint: '/categorias',
+    campos: [{ key: 'nombre', label: 'Nombre', requerido: true }],
+    columnas: [{ label: 'Nombre', valor: (r) => r.nombre }],
+  },
+  marcas: {
+    titulo: 'Marcas',
+    ayuda: 'Cada marca se escribe una sola vez; los productos la eligen de la lista.',
+    endpoint: '/marcas',
+    campos: [{ key: 'nombre', label: 'Nombre', requerido: true }],
+    columnas: [{ label: 'Nombre', valor: (r) => r.nombre }],
+  },
+  tamanos: {
+    titulo: 'Tamaños / capacidades',
+    ayuda: 'Por ejemplo: 8 onz, 16 onz, Galón, 5 libras. Los productos lo eligen de la lista.',
+    endpoint: '/tamanos',
     campos: [{ key: 'nombre', label: 'Nombre', requerido: true }],
     columnas: [{ label: 'Nombre', valor: (r) => r.nombre }],
   },
@@ -81,28 +98,26 @@ export const catalogos = {
     ayuda: 'Marca, capacidad o tamaño distintos se registran como productos distintos.',
     endpoint: '/productos',
     grande: true,
+    extra: extraPresentaciones,
     campos: [
-      { key: 'codigo', label: 'Código de barras', ancho: 6 },
-      { key: 'categoriaId', label: 'Categoría', tipo: 'select', opcionesDe: '/categorias/select', ancho: 6 },
-      { key: 'nombre', label: 'Producto', requerido: true },
-      { key: 'marca', label: 'Marca', ancho: 6 },
-      { key: 'presentacion', label: 'Tamaño / capacidad', ancho: 6 },
-      { key: 'costo', label: 'Costo de compra', tipo: 'dinero', soloAdmin: true, ancho: 3 },
-      { key: 'precioUnidad', label: 'Precio unidad', tipo: 'dinero', requerido: true, ancho: 3 },
-      { key: 'precioMenudeo', label: 'Precio menudeo', tipo: 'dinero', requerido: true, ancho: 3 },
-      { key: 'precioMayoreo', label: 'Precio mayoreo', tipo: 'dinero', requerido: true, ancho: 3 },
+      { key: 'nombre', label: 'Producto', requerido: true, ancho: 8 },
+      { key: 'unidadBase', label: 'Unidad más pequeña', inicial: 'unidad', requerido: true, ancho: 4 },
+      { key: 'marcaId', label: 'Marca', tipo: 'select', opcionesDe: '/marcas/select', ancho: 4 },
+      { key: 'tamanoId', label: 'Tamaño / capacidad', tipo: 'select', opcionesDe: '/tamanos/select', ancho: 4 },
+      { key: 'categoriaId', label: 'Categoría', tipo: 'select', opcionesDe: '/categorias/select', ancho: 4 },
       { key: 'tieneVencimiento', label: 'Tiene fecha de vencimiento', tipo: 'check' },
       { key: 'descripcion', label: 'Descripción', tipo: 'area' },
     ],
     columnas: [
-      { label: 'Código', valor: (r) => r.codigo },
-      { label: 'Producto', valor: (r) => [r.nombre, r.presentacion].filter(Boolean).join(' · ') },
-      { label: 'Marca', valor: (r) => r.marca },
-      { label: 'Categoría', valor: (r) => r.categoria?.nombre },
-      { label: 'Costo', valor: (r) => r.costo, formato: 'q', soloAdmin: true },
-      { label: 'Unidad', valor: (r) => r.precioUnidad, formato: 'q' },
-      { label: 'Menudeo', valor: (r) => r.precioMenudeo, formato: 'q' },
-      { label: 'Mayoreo', valor: (r) => r.precioMayoreo, formato: 'q' },
+      { label: 'Producto', valor: (r) => r.nombre },
+      { label: 'Marca', valor: (r) => r.marca?.nombre },
+      { label: 'Tamaño', valor: (r) => r.tamano?.nombre },
+      { label: 'Presentaciones', valor: (r) => r.presentaciones.map(nombrePresentacion).join('\n') },
+      {
+        label: 'Precios (unidad / menudeo / mayoreo)',
+        valor: (r) => r.presentaciones.map((p) => [p.precioUnidad, p.precioMenudeo, p.precioMayoreo].map(q).join(' / ')).join('\n'),
+      },
+      { label: 'Costo', valor: (r) => `Q ${Number(r.costo).toFixed(4)} / ${r.unidadBase}`, soloAdmin: true },
     ],
   },
 }

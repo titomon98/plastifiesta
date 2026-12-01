@@ -1,7 +1,18 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsNumberString, IsOptional, IsString, Length } from 'class-validator';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsNumberString,
+  IsOptional,
+  IsString,
+  Length,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { SoloAdmin, UsuarioActual } from '../auth/auth.guard.js';
 import { ListaQuery } from '../common/bd.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
@@ -9,20 +20,34 @@ import { ProductosService } from './productos.service.js';
 
 const vacioANull = ({ value }: { value: unknown }) => (value === '' ? null : value);
 
-class ProductoDto {
+class PresentacionDto {
+  /** Con id se actualiza; sin id es nueva. Las que ya no vienen se desactivan. */
+  @IsOptional() @IsInt() id?: number;
+  @IsString() @Length(1, 40) nombre: string;
+  @IsInt() @Min(1) unidades: number;
   @IsOptional() @Transform(vacioANull) @IsString() @Length(1, 60) codigo?: string | null;
-  @IsString() @Length(1, 120) nombre: string;
-  @IsOptional() @Transform(vacioANull) @IsString() @Length(0, 80) marca?: string | null;
-  @IsOptional() @Transform(vacioANull) @IsString() @Length(0, 80) presentacion?: string | null;
-  @IsOptional() @Transform(vacioANull) @IsString() @Length(0, 255) descripcion?: string | null;
-  @IsOptional() @IsInt() categoriaId?: number | null;
   // Importes como texto decimal ("8.50"): nunca float.
-  @IsOptional() @IsNumberString() costo?: string;
   @IsNumberString() precioUnidad: string;
   @IsNumberString() precioMenudeo: string;
   @IsNumberString() precioMayoreo: string;
-  @IsOptional() @IsBoolean() tieneVencimiento?: boolean;
 }
+
+class ProductoDto {
+  @IsString() @Length(1, 120) nombre: string;
+  @IsOptional() @IsString() @Length(1, 30) unidadBase?: string;
+  @IsOptional() @IsInt() marcaId?: number | null;
+  @IsOptional() @IsInt() tamanoId?: number | null;
+  @IsOptional() @Transform(vacioANull) @IsString() @Length(0, 255) descripcion?: string | null;
+  @IsOptional() @IsInt() categoriaId?: number | null;
+  /** Costo por unidad base (hasta 6 decimales). */
+  @IsOptional() @IsNumberString() costo?: string;
+  @IsOptional() @IsInt() @Min(0) existenciaMinima?: number;
+  @IsOptional() @IsBoolean() tieneVencimiento?: boolean;
+  @IsArray() @ArrayMinSize(1, { message: 'El producto necesita al menos una presentación' })
+  @ValidateNested({ each: true }) @Type(() => PresentacionDto)
+  presentaciones: PresentacionDto[];
+}
+export type DatosProducto = Omit<Partial<ProductoDto>, 'presentaciones'> & { presentaciones?: PresentacionDto[] };
 class ProductoUpdateDto extends PartialType(ProductoDto) {}
 class ActivoDto {
   @IsBoolean() activo: boolean;

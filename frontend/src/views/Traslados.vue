@@ -4,7 +4,7 @@ import { api, avisos } from '../api.js'
 import BuscadorProducto from '../components/BuscadorProducto.vue'
 import Modal from '../components/Modal.vue'
 import Paginacion from '../components/Paginacion.vue'
-import { fecha, nombreProducto } from '../formato.js'
+import { fecha, nombrePresentacion, nombreProducto } from '../formato.js'
 
 const filtro = reactive({ page: 1, limit: 20 })
 const lista = ref({ data: [], total: 0 })
@@ -26,7 +26,7 @@ function abrirNuevo() {
 }
 
 function agregar(p) {
-  if (!nuevo.value.lineas.some((l) => l.producto.id === p.id)) nuevo.value.lineas.push({ producto: p, cantidad: 1 })
+  if (!nuevo.value.lineas.some((l) => l.presentacion.id === p.id)) nuevo.value.lineas.push({ presentacion: p, cantidad: 1 })
 }
 
 async function guardar() {
@@ -39,7 +39,7 @@ async function guardar() {
         origenId: n.origenId,
         destinoId: n.destinoId,
         descripcion: n.descripcion || undefined,
-        detalles: n.lineas.map((l) => ({ productoId: l.producto.id, cantidad: l.cantidad })),
+        detalles: n.lineas.map((l) => ({ presentacionId: l.presentacion.id, cantidad: l.cantidad })),
       },
     })
     nuevo.value = null
@@ -137,8 +137,9 @@ onMounted(async () => {
         <table class="table align-middle">
           <thead><tr><th>Producto</th><th>En origen</th><th style="width: 150px">Cantidad</th><th /></tr></thead>
           <tbody>
-            <tr v-for="(l, i) in nuevo.lineas" :key="l.producto.id">
-              <td>{{ nombreProducto(l.producto) }}</td><td>{{ l.producto.existencia }}</td>
+            <tr v-for="(l, i) in nuevo.lineas" :key="l.presentacion.id">
+              <td>{{ nombreProducto(l.presentacion.producto) }} · <b>{{ nombrePresentacion(l.presentacion) }}</b></td>
+              <td>{{ Math.floor(l.presentacion.existencia / l.presentacion.unidades).toLocaleString('es-GT') }}</td>
               <td><input v-model.number="l.cantidad" type="number" min="1" step="1" class="form-control" required /></td>
               <td><button type="button" class="btn btn-sm btn-outline-danger" @click="nuevo.lineas.splice(i, 1)"><i class="zmdi zmdi-close" /></button></td>
             </tr>
@@ -147,8 +148,8 @@ onMounted(async () => {
       </div>
     </form>
     <template #pie>
-      <button class="btn btn-secondary" @click="nuevo = null">Cancelar</button>
-      <button class="btn btn-primary" form="form-traslado">Crear traslado</button>
+      <button class="btn btn-danger" @click="nuevo = null">Cancelar</button>
+      <button class="btn btn-success" form="form-traslado">Crear traslado</button>
     </template>
   </Modal>
 
@@ -162,7 +163,7 @@ onMounted(async () => {
       <thead><tr><th>Producto</th><th class="text-right">Enviado</th><th style="width: 150px">Recibido</th></tr></thead>
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">
-          <td>{{ nombreProducto(d.producto) }}</td>
+          <td>{{ nombreProducto(d.producto) }} · {{ nombrePresentacion(d.presentacion) }}</td>
           <td class="text-right">{{ d.cantidad }}</td>
           <td>
             <input v-if="detalle.estado === 'pendiente'" v-model.number="d.llego" type="number" min="0" :max="d.cantidad" class="form-control" />
@@ -173,7 +174,7 @@ onMounted(async () => {
     </table>
     <template v-if="detalle.estado === 'pendiente'" #pie>
       <button class="btn btn-outline-danger mr-auto" @click="anular">Anular</button>
-      <button class="btn btn-primary" @click="recibir"><i class="zmdi zmdi-check-all mr-1" />Confirmar recepción</button>
+      <button class="btn btn-success" @click="recibir"><i class="zmdi zmdi-check-all mr-1" />Confirmar recepción</button>
     </template>
   </Modal>
 </template>

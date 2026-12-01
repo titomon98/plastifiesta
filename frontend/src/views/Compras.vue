@@ -4,7 +4,7 @@ import { api, avisos, uuid } from '../api.js'
 import BuscadorProducto from '../components/BuscadorProducto.vue'
 import Modal from '../components/Modal.vue'
 import Paginacion from '../components/Paginacion.vue'
-import { centavos, deCentavos, fecha, nombreProducto, q } from '../formato.js'
+import { centavos, deCentavos, fecha, nombrePresentacion, nombreProducto, q } from '../formato.js'
 
 const filtro = reactive({ desde: '', hasta: '', page: 1, limit: 20 })
 const lista = ref({ data: [], total: 0 })
@@ -28,9 +28,10 @@ async function abrirNueva() {
 }
 
 async function agregar(p) {
-  if (nueva.value.lineas.some((l) => l.producto.id === p.id)) return
-  const conCosto = await api(`/productos/${p.id}`) // el costo solo llega al administrador
-  nueva.value.lineas.push({ producto: p, cantidad: 1, costoUnitario: conCosto.costo })
+  // p es una presentación: "2 fardos" a tanto el fardo. El sistema convierte a unidad base.
+  if (nueva.value.lineas.some((l) => l.presentacion.id === p.id)) return
+  const conCosto = await api(`/productos/${p.productoId}`) // el costo solo llega al administrador
+  nueva.value.lineas.push({ presentacion: p, cantidad: 1, costoUnitario: (Number(conCosto.costo) * p.unidades).toFixed(2) })
 }
 
 const totalNueva = computed(() => nueva.value?.lineas.reduce((a, l) => a + centavos(l.costoUnitario) * (l.cantidad || 0), 0) ?? 0)
@@ -48,7 +49,7 @@ async function guardar() {
         ubicacionId: n.ubicacionId,
         numeroDocumento: n.numeroDocumento || undefined,
         descripcion: n.descripcion || undefined,
-        detalles: n.lineas.map((l) => ({ productoId: l.producto.id, cantidad: l.cantidad, costoUnitario: Number(l.costoUnitario || 0).toFixed(2) })),
+        detalles: n.lineas.map((l) => ({ presentacionId: l.presentacion.id, cantidad: l.cantidad, costoUnitario: Number(l.costoUnitario || 0).toFixed(2) })),
       },
     })
     nueva.value = null
@@ -128,10 +129,13 @@ onMounted(cargar)
       <div class="col-12"><BuscadorProducto @elegir="agregar" /></div>
       <div class="col-12 table-responsive">
         <table class="table align-middle">
-          <thead><tr><th>Producto</th><th style="width: 140px">Cantidad (unidades)</th><th style="width: 170px">Costo unitario</th><th class="text-right">Subtotal</th><th /></tr></thead>
+          <thead><tr><th>Producto</th><th style="width: 120px">Cantidad</th><th style="width: 170px">Costo c/u</th><th class="text-right">Subtotal</th><th /></tr></thead>
           <tbody>
-            <tr v-for="(l, i) in nueva.lineas" :key="l.producto.id">
-              <td>{{ nombreProducto(l.producto) }}</td>
+            <tr v-for="(l, i) in nueva.lineas" :key="l.presentacion.id">
+              <td>
+                {{ nombreProducto(l.presentacion.producto) }} · <b>{{ nombrePresentacion(l.presentacion) }}</b>
+                <small class="d-block text-muted">= {{ (l.presentacion.unidades * (l.cantidad || 0)).toLocaleString('es-GT') }} {{ l.presentacion.producto.unidadBase }}</small>
+              </td>
               <td><input v-model.number="l.cantidad" type="number" min="1" step="1" class="form-control" required /></td>
               <td><div class="input-group"><div class="input-group-prepend"><span class="input-group-text">Q</span></div><input v-model="l.costoUnitario" type="number" min="0" step="0.01" class="form-control" required /></div></td>
               <td class="text-right">{{ q(deCentavos(centavos(l.costoUnitario) * (l.cantidad || 0))) }}</td>
@@ -143,8 +147,8 @@ onMounted(cargar)
       </div>
     </form>
     <template #pie>
-      <button class="btn btn-secondary" @click="nueva = null">Cancelar</button>
-      <button class="btn btn-primary" form="form-compra" :disabled="guardando">Registrar compra</button>
+      <button class="btn btn-danger" @click="nueva = null">Cancelar</button>
+      <button class="btn btn-success" form="form-compra" :disabled="guardando">Registrar compra</button>
     </template>
   </Modal>
 
@@ -157,7 +161,7 @@ onMounted(cargar)
       <thead><tr><th>Producto</th><th class="text-right">Cant.</th><th class="text-right">Costo</th><th class="text-right">Subtotal</th></tr></thead>
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">
-          <td>{{ nombreProducto(d.producto) }}</td><td class="text-right">{{ d.cantidad }}</td>
+          <td>{{ nombreProducto(d.producto) }} · {{ nombrePresentacion(d.presentacion) }}</td><td class="text-right">{{ d.cantidad }}</td>
           <td class="text-right">{{ q(d.costoUnitario) }}</td><td class="text-right">{{ q(d.subtotal) }}</td>
         </tr>
       </tbody>

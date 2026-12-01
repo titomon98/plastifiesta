@@ -19,7 +19,7 @@ import { Usuario } from '../usuarios/usuario.entity.js';
 import { ComprasService } from './compras.service.js';
 
 class DetalleCompraDto {
-  @IsInt() productoId: number;
+  @IsInt() presentacionId: number;
   @IsInt() @Min(1) cantidad: number;
   @IsNumberString() costoUnitario: string;
 }

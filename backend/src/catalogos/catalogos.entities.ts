@@ -7,6 +7,22 @@ export class Categoria {
   @Column({ default: true }) activo: boolean;
 }
 
+/** Marcas normalizadas: "Laky" se escribe una sola vez y todos los productos la eligen. */
+@Entity('marcas')
+export class Marca {
+  @PrimaryGeneratedColumn() id: number;
+  @Column({ length: 80, unique: true }) nombre: string;
+  @Column({ default: true }) activo: boolean;
+}
+
+/** Tamaño / capacidad normalizado: "16 onz", "Galón", "5 libras"... */
+@Entity('tamanos')
+export class Tamano {
+  @PrimaryGeneratedColumn() id: number;
+  @Column({ length: 80, unique: true }) nombre: string;
+  @Column({ default: true }) activo: boolean;
+}
+
 /** Antes "localidad" en la agrodistribuidora: bodega, tienda, mostrador... */
 @Entity('ubicaciones')
 export class Ubicacion {

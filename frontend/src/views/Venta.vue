@@ -3,7 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, avisos, uuid } from '../api.js'
 import BuscadorProducto from '../components/BuscadorProducto.vue'
-import { centavos, deCentavos, nombreProducto, q, TIPOS_PRECIO } from '../formato.js'
+import { centavos, deCentavos, nombrePresentacion, nombreProducto, q, TIPOS_PRECIO } from '../formato.js'
 
 const ubicaciones = ref([])
 const clientes = ref([])
@@ -42,12 +42,17 @@ watch(ubicacionId, (v) => {
 watch(clienteId, (id) => (nit.value = clientes.value.find((c) => c.id === id)?.nit ?? 'CF'))
 
 function agregar(p) {
-  const existente = lineas.value.find((l) => l.producto.id === p.id)
+  // p es una presentación (Tira, Fardo…) con su producto: escanear la misma suma una más.
+  const existente = lineas.value.find((l) => l.presentacion.id === p.id)
   if (existente) existente.cantidad++
-  else lineas.value.push({ producto: p, cantidad: 1, tipoPrecio: 'unidad' })
+  else lineas.value.push({ presentacion: p, cantidad: 1, tipoPrecio: 'unidad' })
 }
 
-const precio = (l) => l.producto[TIPOS_PRECIO.find((t) => t.tipo === l.tipoPrecio).campo]
+const precio = (l) => l.presentacion[TIPOS_PRECIO.find((t) => t.tipo === l.tipoPrecio).campo]
+/** Varias presentaciones del mismo producto salen de la misma existencia (unidad base). */
+const unidadesEnCarrito = (productoId) =>
+  lineas.value.filter((l) => l.presentacion.productoId === productoId).reduce((a, l) => a + l.presentacion.unidades * (l.cantidad || 0), 0)
+const alcanza = (l) => unidadesEnCarrito(l.presentacion.productoId) <= l.presentacion.existencia
 const subtotal = (l) => centavos(precio(l)) * (l.cantidad || 0)
 const total = computed(() => lineas.value.reduce((a, l) => a + subtotal(l), 0))
 const vuelto = computed(() => centavos(efectivo.value) - total.value)
@@ -65,7 +70,7 @@ async function cobrar() {
         ubicacionId: ubicacionId.value,
         clienteId: clienteId.value || undefined,
         nit: nit.value || 'CF',
-        detalles: lineas.value.map((l) => ({ productoId: l.producto.id, cantidad: l.cantidad, tipoPrecio: l.tipoPrecio })),
+        detalles: lineas.value.map((l) => ({ presentacionId: l.presentacion.id, cantidad: l.cantidad, tipoPrecio: l.tipoPrecio })),
       },
     })
     const r = await avisos.fire({
@@ -75,6 +80,7 @@ async function cobrar() {
       showCancelButton: true,
       confirmButtonText: '<i class="zmdi zmdi-print"></i> Imprimir comprobante',
       cancelButtonText: 'Siguiente venta',
+      cancelButtonColor: '#171a21', // no es cancelar: sigue a la próxima venta
     })
     if (r.isConfirmed) window.open(`/comprobante/${venta.id}`, '_blank')
     lineas.value = []
@@ -125,11 +131,11 @@ async function cobrar() {
               <tr><th>Producto</th><th>Precio</th><th style="width: 150px">Cantidad</th><th class="text-right">Subtotal</th><th /></tr>
             </thead>
             <tbody>
-              <tr v-for="(l, i) in lineas" :key="l.producto.id">
+              <tr v-for="(l, i) in lineas" :key="l.presentacion.id">
                 <td>
-                  {{ nombreProducto(l.producto) }}
-                  <small class="d-block" :class="l.cantidad > l.producto.existencia ? 'text-danger font-weight-bold' : 'text-muted'">
-                    {{ l.producto.existencia }} en existencia
+                  {{ nombreProducto(l.presentacion.producto) }} · <b>{{ nombrePresentacion(l.presentacion) }}</b>
+                  <small class="d-block" :class="alcanza(l) ? 'text-muted' : 'text-danger font-weight-bold'">
+                    {{ Math.floor(l.presentacion.existencia / l.presentacion.unidades).toLocaleString('es-GT') }} disponibles
                   </small>
                 </td>
                 <td>
@@ -143,7 +149,7 @@ async function cobrar() {
                       :class="l.tipoPrecio === t.tipo ? 'btn-primary' : 'btn-outline-primary'"
                       @click="l.tipoPrecio = t.tipo"
                     >
-                      {{ t.etiqueta }}<br /><b>{{ q(l.producto[t.campo]) }}</b>
+                      {{ t.etiqueta }}<br /><b>{{ q(l.presentacion[t.campo]) }}</b>
                     </button>
                   </div>
                 </td>
@@ -179,7 +185,7 @@ async function cobrar() {
           <div v-if="efectivo !== ''" class="fs-4 mb-3" :class="vuelto < 0 ? 'text-danger' : 'text-success'">
             {{ vuelto < 0 ? 'Falta' : 'Vuelto' }}: <b>{{ q(deCentavos(Math.abs(vuelto))) }}</b>
           </div>
-          <button class="btn btn-warning btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId" @click="cobrar">
+          <button class="btn btn-success btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId" @click="cobrar">
             <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-money mr-2" />Cobrar
           </button>
           <button v-if="lineas.length" class="btn btn-link text-danger w-100 mt-2" @click="lineas = []">Vaciar carrito</button>

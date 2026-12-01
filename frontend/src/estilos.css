@@ -109,7 +109,8 @@ body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
 .form-label { display: inline-block; margin-bottom: 0.35rem; }
 .table.align-middle td,
 .table.align-middle th { vertical-align: middle; }
-.table.c_table tr td { white-space: normal; }
+.table.c_table tr td { white-space: pre-line; }
+.table.c_table tr td.text-right { white-space: nowrap; }
 .card .body + .body { padding-top: 0; }
 
 /* Modal: pantalla completa en celular. */
@@ -151,5 +152,100 @@ body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
     background: #fff;
     margin: 0 !important;
     border: 0;
+  }
+}
+
+/* Campana de alertas (navbar-right, como en ACYSA). */
+.navbar-right .navbar-nav > li > a {
+  position: relative;
+}
+.navbar-right .contador {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--pf-rojo);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.navbar-right .dropdown-menu.alertas {
+  width: 320px;
+  max-width: calc(100vw - 80px);
+  top: 0;
+}
+.dropdown-menu.alertas .body {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.dropdown-menu.alertas .menu a {
+  display: flex;
+  align-items: flex-start;
+  padding: 8px 12px;
+  color: var(--pf-oscuro);
+}
+.dropdown-menu.alertas .header {
+  padding: 8px 12px;
+  font-weight: 700;
+  color: var(--pf-azul);
+}
+.dropdown-menu.alertas h4 {
+  font-size: 13px;
+  font-weight: 700;
+}
+.dropdown-menu.alertas p {
+  font-size: 12px;
+  white-space: normal;
+}
+.dropdown-menu.alertas .icon-circle {
+  flex: 0 0 32px;
+  height: 32px;
+  line-height: 32px;
+  border-radius: 50%;
+  background: var(--pf-amarillo);
+  color: var(--pf-oscuro);
+}
+.dropdown-menu.alertas .icon-circle.ok {
+  background: var(--pf-verde);
+  color: #fff;
+}
+
+/* En celular la barra derecha queda fuera de pantalla: la campana va junto al botón del menú. */
+.campana-movil {
+  display: none;
+}
+@media (max-width: 767px) {
+  .block-header .campana-movil {
+    display: inline-block;
+    position: fixed;
+    top: 10px;
+    right: 70px;
+    z-index: 1030;
+  }
+  .campana-movil .contador {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--pf-rojo);
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+  }
+  .navbar-right .dropdown-menu.alertas.show {
+    position: fixed;
+    top: 70px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    max-width: none;
+    z-index: 1040;
   }
 }

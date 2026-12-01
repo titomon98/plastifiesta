@@ -5,7 +5,7 @@ import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
 import { Like, Repository } from 'typeorm';
 import { SoloAdmin } from '../auth/auth.guard.js';
 import { ListaQuery, paginar } from '../common/bd.js';
-import { Categoria, Cliente, Proveedor, Ubicacion } from './catalogos.entities.js';
+import { Categoria, Cliente, Marca, Proveedor, Tamano, Ubicacion } from './catalogos.entities.js';
 
 // --- DTOs ---
 class NombreDto {
@@ -79,6 +79,32 @@ class Catalogo<T extends ConActivo> {
 export class CategoriasController {
   private readonly c: Catalogo<Categoria>;
   constructor(@InjectRepository(Categoria) repo: Repository<Categoria>) {
+    this.c = new Catalogo(repo, ['nombre'], 'nombre');
+  }
+  @Get() listar(@Query() q: ListaQuery) { return this.c.listar(q); }
+  @Get('select') select() { return this.c.select(); }
+  @SoloAdmin() @Post() crear(@Body() d: NombreDto) { return this.c.crear(d); }
+  @SoloAdmin() @Put(':id') actualizar(@Param('id', ParseIntPipe) id: number, @Body() d: NombreDto) { return this.c.actualizar(id, d); }
+  @SoloAdmin() @Patch(':id/activo') activo(@Param('id', ParseIntPipe) id: number, @Body() d: ActivoDto) { return this.c.activo(id, d.activo); }
+}
+
+@Controller('marcas')
+export class MarcasController {
+  private readonly c: Catalogo<Marca>;
+  constructor(@InjectRepository(Marca) repo: Repository<Marca>) {
+    this.c = new Catalogo(repo, ['nombre'], 'nombre');
+  }
+  @Get() listar(@Query() q: ListaQuery) { return this.c.listar(q); }
+  @Get('select') select() { return this.c.select(); }
+  @SoloAdmin() @Post() crear(@Body() d: NombreDto) { return this.c.crear(d); }
+  @SoloAdmin() @Put(':id') actualizar(@Param('id', ParseIntPipe) id: number, @Body() d: NombreDto) { return this.c.actualizar(id, d); }
+  @SoloAdmin() @Patch(':id/activo') activo(@Param('id', ParseIntPipe) id: number, @Body() d: ActivoDto) { return this.c.activo(id, d.activo); }
+}
+
+@Controller('tamanos')
+export class TamanosController {
+  private readonly c: Catalogo<Tamano>;
+  constructor(@InjectRepository(Tamano) repo: Repository<Tamano>) {
     this.c = new Catalogo(repo, ['nombre'], 'nombre');
   }
   @Get() listar(@Query() q: ListaQuery) { return this.c.listar(q); }

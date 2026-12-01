@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Proveedor, Ubicacion } from '../catalogos/catalogos.entities.js';
-import { Producto } from '../productos/producto.entity.js';
+import { Presentacion, Producto } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 
 @Entity('compras')
@@ -30,8 +30,13 @@ export class DetalleCompra {
   @ManyToOne(() => Compra, (c) => c.detalles) @JoinColumn() compra: Compra;
   @Column() productoId: number;
   @ManyToOne(() => Producto) @JoinColumn() producto: Producto;
-  /** Unidad base. */
+  @Column() presentacionId: number;
+  @ManyToOne(() => Presentacion) @JoinColumn() presentacion: Presentacion;
+  /** Cuántas presentaciones llegaron ("2 fardos"). */
   @Column({ type: 'int' }) cantidad: number;
+  /** Lo que entró en unidad base (2 fardos de 5,000 = 10,000). */
+  @Column({ type: 'int' }) unidades: number;
+  /** Costo de una presentación (de un fardo). */
   @Column({ type: 'decimal', precision: 12, scale: 2 }) costoUnitario: string;
   @Column({ type: 'decimal', precision: 12, scale: 2 }) subtotal: string;
 }

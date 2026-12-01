@@ -1,8 +1,9 @@
 <script setup>
 // Campo de búsqueda que también recibe el lector de código de barras (funciona como teclado + Enter).
+// Devuelve presentaciones (Tira, Fardo…) con su producto y la existencia del producto en la ubicación.
 import { ref } from 'vue'
 import { api, avisos } from '../api.js'
-import { nombreProducto } from '../formato.js'
+import { nombrePresentacion, nombreProducto } from '../formato.js'
 
 const props = defineProps({ ubicacionId: [Number, String], grande: Boolean, placeholder: String })
 const emit = defineEmits(['elegir'])
@@ -64,11 +65,11 @@ defineExpose({ enfocar: () => campo.value?.focus() })
         @click="elegir(p)"
       >
         <span>
-          {{ nombreProducto(p) }}
+          {{ nombreProducto(p.producto) }} · <b>{{ nombrePresentacion(p) }}</b>
           <small class="text-muted d-block">{{ p.codigo }}</small>
         </span>
-        <span v-if="ubicacionId" class="badge align-self-center" :class="p.existencia > 0 ? 'badge-primary' : 'badge-danger'">
-          {{ p.existencia }} en existencia
+        <span v-if="ubicacionId" class="badge align-self-center" :class="p.existencia >= p.unidades ? 'badge-primary' : 'badge-danger'">
+          {{ Math.floor(p.existencia / p.unidades).toLocaleString('es-GT') }} disponibles
         </span>
       </button>
     </div>

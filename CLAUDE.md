@@ -74,7 +74,14 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Al comprar se ingresa en la presentación en que llegó ("2 fardos") y el sistema convierte. **Nadie debe calcular a mano.**
 - Cada **presentación tiene su propio código de barras**. Escanear una presentación vende esa presentación y descuenta su equivalente en unidad base.
 - Se puede vender en cualquier presentación configurada. Hay que confirmar si hará falta una presentación como "medio fardo".
-- **Marcas y variantes:** el mismo producto con distinta marca, capacidad o tamaño son **productos distintos** (por ejemplo, "Vaso marca A 500 ml" y "Vaso marca B 500 ml").
+- **Precios por presentación (confirmado por el desarrollador el 01/12/2026):** cada presentación (ciento, quinientas, fardo...) tiene **sus propios tres niveles** de precio: unidad, menudeo y mayoreo.
+- **Cómo vende Danny (mensaje del 01/12/2026):** nadie vende unidades sueltas; se vende por presentación y **cada presentación tiene su propio precio**.
+  - Bolsas: ciento a Q15; paquete de 500 ("las quinientas") a Q65 (sale a Q13 el ciento); fardo de 5,000 = 10 paquetes de 500 a Q625 (sale a Q12.50 el ciento). Otro fardo de bolsas trae 25,000 = 50 paquetes de 500.
+  - Vasos: paquete/tira de 25, ciento y millar (el millar ya es el fardo).
+  - Cubiertos: 1 bulto = 10 paquetes de mil.
+  - Al recibir mercadería quiere ingresar "1 bulto" y que el sistema convierta solo; no escanear artículo por artículo.
+- **Marcas y variantes:** el mismo producto con distinta marca, capacidad o tamaño son **productos distintos** (por ejemplo, "Vaso marca A 500 ml" y "Vaso marca B 500 ml"). **Marca** y **tamaño/capacidad** son catálogos normalizados (tablas `marcas` y `tamanos`); el producto los elige de una lista, no se escriben a mano.
+- **"Tamaño/capacidad" no es "presentación":** tamaño es "16 onz" o "Galón"; presentación es la forma de venta (tira, ciento, paquete, fardo).
 - Toda variación de existencias se registra como **movimiento** (compra, venta, devolución, traslado, baja, ajuste), con fecha, usuario y ubicación. Las existencias son consecuencia de los movimientos; nunca editar una cantidad "a mano" sin dejar un movimiento.
 - Los movimientos de inventario y dinero se hacen en **transacciones** de base de datos. Confirmar una venta, una baja o un abono dos veces **no** debe duplicar el efecto.
 - Los productos con vencimiento llevan **lote**; sus existencias se controlan por lote y ubicación.
@@ -94,7 +101,7 @@ Es el formato acordado con el cliente para el Excel y para el formulario de prod
 
 ## Reglas de precios
 
-- Cada producto maneja **tres niveles de precio**: unidad, menudeo y mayoreo. Ejemplo de Danny: una tira de vasos a Q8; llevando 100 sale a Q7; por caja es aún menor.
+- Cada **presentación** de un producto maneja **tres niveles de precio**: unidad, menudeo y mayoreo. Ejemplo de Danny: una tira de vasos a Q8; llevando 100 sale a Q7; por caja es aún menor.
 - **El vendedor escoge el precio al vender**, porque en el negocio no hay un precio fijo. El sistema debe **mostrar los tres precios como referencia** (los vendedores no siempre los recuerdan), **seleccionar por defecto el precio público** y **registrar cuál precio se eligió** en cada venta.
 - El precio elegido queda en el detalle de la venta, y de ahí salen los reportes por tipo de precio.
 - Los umbrales por cantidad (por ejemplo, "desde 100 unidades es mayoreo") se mencionaron como referencia. Hasta que se confirme, **no** aplicar el precio de forma automática y forzada.

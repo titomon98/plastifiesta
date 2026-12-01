@@ -37,14 +37,40 @@ export class InventarioController {
       .createQueryBuilder('e')
       .innerJoinAndSelect('e.producto', 'p')
       .innerJoinAndSelect('e.ubicacion', 'u')
+      .leftJoinAndSelect('p.marca', 'm')
+      .leftJoinAndSelect('p.tamano', 't')
+      .leftJoinAndSelect('p.presentaciones', 'pr', 'pr.activo = 1')
       .where('p.activo = 1')
       .orderBy('p.nombre')
-      .addOrderBy('u.nombre');
+      .addOrderBy('u.nombre')
+      .addOrderBy('pr.unidades');
     if (q.ubicacionId) qb.andWhere('e.ubicacionId = :u', { u: q.ubicacionId });
-    if (q.q) qb.andWhere('(p.nombre LIKE :q OR p.codigo = :c OR p.marca LIKE :q)', { q: `%${q.q}%`, c: q.q });
+    if (q.q) qb.andWhere('(p.nombre LIKE :q OR p.codigo = :c OR m.nombre LIKE :q)', { q: `%${q.q}%`, c: q.q });
     const { skip, take } = paginar(q);
     const [data, total] = await qb.skip(skip).take(take).getManyAndCount();
     return { data, total, page: q.page, limit: q.limit };
+  }
+
+  /**
+   * Campana de alertas (ambos roles; sin costos). Poca existencia: ubicaciones donde un producto tiene
+   * menos que su mínimo. Se calcula al momento, no se guardan notificaciones.
+   * ponytail: vencimientos llegan con el módulo de lotes.
+   */
+  @Get('alertas')
+  async alertas() {
+    const pocaExistencia = await this.ds
+      .getRepository(Existencia)
+      .createQueryBuilder('e')
+      .innerJoinAndSelect('e.producto', 'p')
+      .innerJoinAndSelect('e.ubicacion', 'u')
+      .leftJoinAndSelect('p.marca', 'm')
+      .leftJoinAndSelect('p.tamano', 't')
+      .leftJoinAndSelect('p.presentaciones', 'pr', 'pr.activo = 1')
+      .where('p.activo = 1 AND u.activo = 1 AND p.existenciaMinima > 0 AND e.cantidad < p.existenciaMinima')
+      .orderBy('e.cantidad / p.existenciaMinima')
+      .addOrderBy('pr.unidades')
+      .getMany();
+    return { pocaExistencia, vencimientos: [] };
   }
 
   /** Conteo físico: registra un movimiento "ajuste" por la diferencia. Nunca se edita la cantidad a mano. */

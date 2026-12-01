@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { moverExistencia } from '../inventario/mover-existencia.js';
+import { cargarPresentaciones } from '../productos/cargar-presentaciones.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { DetalleTraslado, Traslado } from './traslados.entities.js';
 
@@ -9,7 +10,7 @@ export interface NuevoTraslado {
   origenId: number;
   destinoId: number;
   descripcion?: string;
-  detalles: { productoId: number; cantidad: number }[];
+  detalles: { presentacionId: number; cantidad: number }[];
 }
 
 @Injectable()
@@ -29,7 +30,7 @@ export class TrasladosService {
   async obtener(id: number) {
     const t = await this.ds.getRepository(Traslado).findOne({
       where: { id },
-      relations: { origen: true, destino: true, usuario: true, recibidoPor: true, detalles: { producto: true } },
+      relations: { origen: true, destino: true, usuario: true, recibidoPor: true, detalles: { producto: true, presentacion: true } },
     });
     if (!t) throw new NotFoundException('Traslado no encontrado');
     return t;
@@ -45,7 +46,14 @@ export class TrasladosService {
         descripcion: d.descripcion ?? null,
       });
       const trasladoId: number = identifiers[0].id;
-      await m.insert(DetalleTraslado, d.detalles.map((x) => ({ ...x, trasladoId })));
+      const presentacion = await cargarPresentaciones(m, d.detalles.map((x) => x.presentacionId));
+      await m.insert(
+        DetalleTraslado,
+        d.detalles.map((x) => {
+          const pr = presentacion(x.presentacionId);
+          return { ...x, trasladoId, productoId: pr.productoId, unidadesPorPresentacion: pr.unidades };
+        }),
+      );
       return trasladoId;
     });
     return this.obtener(id);
@@ -69,9 +77,10 @@ export class TrasladosService {
         if (llego < 0 || llego > det.cantidad) throw new BadRequestException('Cantidad recibida inválida');
         await m.update(DetalleTraslado, { id: det.id }, { cantidadRecibida: llego });
         if (llego === 0) continue;
+        const unidades = llego * det.unidadesPorPresentacion;
         const base = { productoId: det.productoId, usuarioId: u.id, referencia: `traslado:${id}` };
-        await moverExistencia(m, { ...base, ubicacionId: t.origenId, cantidad: -llego, tipo: 'traslado_salida' });
-        await moverExistencia(m, { ...base, ubicacionId: t.destinoId, cantidad: llego, tipo: 'traslado_entrada' });
+        await moverExistencia(m, { ...base, ubicacionId: t.origenId, cantidad: -unidades, tipo: 'traslado_salida' });
+        await moverExistencia(m, { ...base, ubicacionId: t.destinoId, cantidad: unidades, tipo: 'traslado_entrada' });
       }
     });
     return this.obtener(id);

@@ -44,6 +44,7 @@ async function abrir(fila) {
   }
   if (fila) f.id = fila.id
   f.password = ''
+  if (c.extra) Object.assign(f, c.extra.desde(fila))
   editando.value = f
   for (const campo of campos.value.filter((x) => x.opcionesDe)) {
     opciones[campo.key] = await api(campo.opcionesDe).catch(() => [])
@@ -59,6 +60,7 @@ function cuerpo() {
     if (campo.tipo === 'select' && campo.opcionesDe) v = v === '' ? null : Number(v)
     b[campo.key] = typeof v === 'string' ? v.trim() : v
   }
+  if (c.extra) Object.assign(b, c.extra.hacia(editando.value))
   return b
 }
 
@@ -130,7 +132,7 @@ onMounted(cargar)
             <tr v-for="fila in lista.data" :key="fila.id">
               <td v-for="col in columnas" :key="col.label" :class="{ 'text-right': col.formato === 'q' }">{{ mostrar(col, fila) }}</td>
               <td v-if="puedeEditar" class="text-right text-nowrap">
-                <button class="btn btn-sm btn-outline-primary mr-1" title="Editar" @click="abrir(fila)"><i class="zmdi zmdi-edit" /></button>
+                <button class="btn btn-sm btn-warning mr-1" title="Editar" @click="abrir(fila)"><i class="zmdi zmdi-edit" /></button>
                 <button
                   v-if="esAdmin()"
                   class="btn btn-sm"
@@ -182,10 +184,11 @@ onMounted(cargar)
           />
         </template>
       </div>
+      <div v-if="c.extra" class="col-12"><component :is="c.extra.componente" :registro="editando" /></div>
     </form>
     <template #pie>
-      <button class="btn btn-secondary" @click="editando = null">Cancelar</button>
-      <button class="btn btn-primary" form="form-catalogo" :disabled="guardando">Guardar</button>
+      <button class="btn btn-danger" @click="editando = null">Cancelar</button>
+      <button class="btn btn-success" form="form-catalogo" :disabled="guardando">Guardar</button>
     </template>
   </Modal>
 </template>

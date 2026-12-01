@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { api, avisos, esAdmin } from '../api.js'
 import Modal from '../components/Modal.vue'
 import Paginacion from '../components/Paginacion.vue'
-import { fecha, hoy, nombreProducto, q } from '../formato.js'
+import { fecha, hoy, nombrePresentacion, nombreProducto, q } from '../formato.js'
 
 const filtro = reactive({ desde: hoy(), hasta: hoy(), page: 1, limit: 20 })
 const lista = ref({ data: [], total: 0 })
@@ -81,7 +81,7 @@ onMounted(cargar)
       <thead><tr><th>Producto</th><th>Precio</th><th class="text-right">Cant.</th><th class="text-right">P. unit.</th><th class="text-right">Subtotal</th></tr></thead>
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">
-          <td>{{ nombreProducto(d.producto) }}</td>
+          <td>{{ nombreProducto(d.producto) }} · {{ nombrePresentacion(d.presentacion) }}</td>
           <td class="text-capitalize">{{ d.tipoPrecio }}</td>
           <td class="text-right">{{ d.cantidad }}</td>
           <td class="text-right">{{ q(d.precioUnitario) }}</td>

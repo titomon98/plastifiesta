@@ -28,6 +28,8 @@ export const router = createRouter({
         catalogo('productos', 'productos', false),
         catalogo('clientes', 'clientes', false),
         catalogo('categorias', 'categorias'),
+        catalogo('marcas', 'marcas'),
+        catalogo('tamanos', 'tamanos'),
         catalogo('ubicaciones', 'ubicaciones'),
         catalogo('proveedores', 'proveedores'),
         catalogo('usuarios', 'usuarios'),

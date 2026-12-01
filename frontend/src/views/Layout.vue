@@ -2,7 +2,8 @@
 // Estructura de la plantilla Aero de ACYSA (principal.blade.php): sidebar, barra derecha y block-header.
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
-import { cerrarSesion, esAdmin, sesion } from '../api.js'
+import { api, cerrarSesion, esAdmin, sesion } from '../api.js'
+import { desglose, nombreProducto } from '../formato.js'
 import logo from '../assets/logo.png'
 
 const route = useRoute()
@@ -19,6 +20,8 @@ const MENU = [
     { to: '/existencias', texto: 'Existencias' },
     { to: '/traslados', texto: 'Traslados', admin: true },
     { to: '/categorias', texto: 'Categorías', admin: true },
+    { to: '/marcas', texto: 'Marcas', admin: true },
+    { to: '/tamanos', texto: 'Tamaños', admin: true },
     { to: '/ubicaciones', texto: 'Ubicaciones', admin: true },
   ] },
   { grupo: 'Compras', icono: 'zmdi-truck', admin: true, items: [
@@ -56,6 +59,20 @@ watchEffect(() => {
     abierto.value && 'overlay-open',
   ].filter(Boolean).join(' ')
 })
+// Campana de alertas (como en ACYSA, debajo de cerrar sesión): poca existencia y, con los lotes, vencimientos.
+// Se consulta al entrar, al cambiar de pantalla y cada minuto.
+const alertas = ref({ pocaExistencia: [], vencimientos: [] })
+const verAlertas = ref(false)
+const totalAlertas = computed(() => alertas.value.pocaExistencia.length + alertas.value.vencimientos.length)
+const cargarAlertas = () => api('/alertas').then((a) => (alertas.value = a)).catch(() => {})
+let reloj
+onMounted(() => {
+  cargarAlertas()
+  reloj = setInterval(cargarAlertas, 60_000)
+})
+onUnmounted(() => clearInterval(reloj))
+watch(() => route.fullPath, cargarAlertas)
+
 const alternarMenu = () => (celular.value ? (abierto.value = !abierto.value) : (iconos.value = !iconos.value))
 </script>
 
@@ -103,6 +120,37 @@ const alternarMenu = () => (celular.value ? (abierto.value = !abierto.value) : (
   <div class="navbar-right">
     <ul class="navbar-nav">
       <li><a href="#" title="Cerrar sesión" @click.prevent="cerrarSesion"><i class="zmdi zmdi-power" /></a></li>
+      <li class="dropdown" :class="{ show: verAlertas }">
+        <a href="#" title="Alertas" @click.prevent="verAlertas = !verAlertas">
+          <i class="zmdi zmdi-notifications" />
+          <span v-if="totalAlertas" class="contador">{{ totalAlertas }}</span>
+        </a>
+        <ul class="dropdown-menu slideUp2 alertas" :class="{ show: verAlertas }">
+          <li class="header">Alertas</li>
+          <li class="body">
+            <ul class="menu list-unstyled">
+              <li v-for="e in alertas.pocaExistencia" :key="e.id">
+                <RouterLink :to="{ path: '/existencias', query: { q: e.producto.nombre } }" @click="verAlertas = false">
+                  <div class="icon-circle"><i class="zmdi zmdi-dropbox" /></div>
+                  <div class="menu-info">
+                    <h4>{{ nombreProducto(e.producto) }}</h4>
+                    <p>
+                      Quedan {{ desglose(e.cantidad, e.producto.presentaciones, e.producto.unidadBase) }} en {{ e.ubicacion.nombre }}
+                      (mínimo {{ desglose(e.producto.existenciaMinima, e.producto.presentaciones, e.producto.unidadBase) }})
+                    </p>
+                  </div>
+                </RouterLink>
+              </li>
+              <li v-if="!totalAlertas">
+                <a href="#" @click.prevent>
+                  <div class="icon-circle ok"><i class="zmdi zmdi-check" /></div>
+                  <div class="menu-info"><h4>Sin alertas</h4></div>
+                </a>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
     </ul>
   </div>
 
@@ -119,6 +167,10 @@ const alternarMenu = () => (celular.value ? (abierto.value = !abierto.value) : (
             </ul>
             <button class="btn btn-primary btn-icon mobile_menu" type="button" aria-label="Abrir menú" @click="abierto = !abierto">
               <i class="zmdi zmdi-sort-amount-desc" />
+            </button>
+            <button class="btn btn-warning btn-icon campana-movil" type="button" aria-label="Alertas" @click="verAlertas = !verAlertas">
+              <i class="zmdi zmdi-notifications" />
+              <span v-if="totalAlertas" class="contador">{{ totalAlertas }}</span>
             </button>
           </div>
         </div>

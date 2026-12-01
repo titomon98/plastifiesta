@@ -7,7 +7,7 @@ import { Usuario } from '../usuarios/usuario.entity.js';
 import { TrasladosService } from './traslados.service.js';
 
 class DetalleTrasladoDto {
-  @IsInt() productoId: number;
+  @IsInt() presentacionId: number;
   @IsInt() @Min(1) cantidad: number;
 }
 class TrasladoDto {

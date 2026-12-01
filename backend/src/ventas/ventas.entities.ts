@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Cliente, Ubicacion } from '../catalogos/catalogos.entities.js';
-import { Producto, TIPOS_PRECIO, type TipoPrecio } from '../productos/producto.entity.js';
+import { Presentacion, Producto, TIPOS_PRECIO, type TipoPrecio } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 
 @Entity('ventas')
@@ -32,12 +32,16 @@ export class DetalleVenta {
   @ManyToOne(() => Venta, (v) => v.detalles) @JoinColumn() venta: Venta;
   @Column() productoId: number;
   @ManyToOne(() => Producto) @JoinColumn() producto: Producto;
-  /** Unidad base. */
+  @Column() presentacionId: number;
+  @ManyToOne(() => Presentacion) @JoinColumn() presentacion: Presentacion;
+  /** Cuántas presentaciones (3 tiras). */
   @Column({ type: 'int' }) cantidad: number;
+  /** Lo que se descontó en unidad base (3 tiras de 25 = 75): queda fijo aunque luego cambie la presentación. */
+  @Column({ type: 'int' }) unidades: number;
   /** Precio que eligió el vendedor (unidad / menudeo / mayoreo): base de los reportes por tipo de precio. */
   @Column({ type: 'enum', enum: TIPOS_PRECIO }) tipoPrecio: TipoPrecio;
   @Column({ type: 'decimal', precision: 12, scale: 2 }) precioUnitario: string;
-  /** Costo al momento de vender, para la ganancia bruta. Solo administrador. */
-  @Column({ type: 'decimal', precision: 12, scale: 2, select: false }) costoUnitario: string;
+  /** Costo de una presentación al momento de vender, para la ganancia bruta. Solo administrador. */
+  @Column({ type: 'decimal', precision: 16, scale: 6, select: false }) costoUnitario: string;
   @Column({ type: 'decimal', precision: 12, scale: 2 }) subtotal: string;
 }

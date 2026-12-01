@@ -39,7 +39,7 @@ onMounted(async () => {
       <hr />
       <table class="w-100 small">
         <tr v-for="d in v.detalles" :key="d.id">
-          <td>{{ d.cantidad }} × {{ nombreProducto(d.producto) }}<br /><span class="text-muted">@ {{ q(d.precioUnitario) }}</span></td>
+          <td>{{ d.cantidad }} {{ d.presentacion.nombre }} · {{ nombreProducto(d.producto) }}<br /><span class="text-muted">@ {{ q(d.precioUnitario) }}</span></td>
           <td class="text-right align-top">{{ q(d.subtotal) }}</td>
         </tr>
       </table>

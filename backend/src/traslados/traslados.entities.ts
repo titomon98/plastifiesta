@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Ubicacion } from '../catalogos/catalogos.entities.js';
-import { Producto } from '../productos/producto.entity.js';
+import { Presentacion, Producto } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 
 export type EstadoTraslado = 'pendiente' | 'recibido' | 'anulado';
@@ -31,8 +31,12 @@ export class DetalleTraslado {
   @ManyToOne(() => Traslado, (t) => t.detalles) @JoinColumn() traslado: Traslado;
   @Column() productoId: number;
   @ManyToOne(() => Producto) @JoinColumn() producto: Producto;
-  /** Unidad base. */
+  @Column() presentacionId: number;
+  @ManyToOne(() => Presentacion) @JoinColumn() presentacion: Presentacion;
+  /** Cuántas presentaciones se envían. */
   @Column({ type: 'int' }) cantidad: number;
-  /** Lo que realmente llegó (traslado incompleto). Null mientras está pendiente. */
+  /** Unidades base por presentación al momento de enviar. */
+  @Column({ type: 'int' }) unidadesPorPresentacion: number;
+  /** Cuántas presentaciones llegaron (traslado incompleto). Null mientras está pendiente. */
   @Column({ type: 'int', nullable: true }) cantidadRecibida: number | null;
 }
