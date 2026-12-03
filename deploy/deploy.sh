@@ -43,4 +43,4 @@ rsync -az --delete -e "$SSH" frontend/dist/ "$HOST:$WEB/"
 echo "== 4/4 Revisión =="
 # La API tarda unos segundos en arrancar (y en correr migraciones): se espera hasta 60 s.
 $SSH "$HOST" "for i in \$(seq 1 30); do c=\$(curl -s -o /dev/null -w '%{http_code}' localhost:3003/api/alertas); [ \"\$c\" = 401 ] && break; sleep 2; done; pm2 logs plastifiesta-api --lines 15 --nostream; echo \"API: \$c (401 = responde)\""
-echo "== Listo: https://plastifiesta.104.236.254.247.sslip.io =="
+echo "== Listo: https://plastifiesta.party =="

@@ -3,7 +3,7 @@
 Va en el mismo droplet de DigitalOcean que Distribuidora del Sol y De boca en boca (`104.236.254.247`, Ubuntu 24.04, 512 MB + 2 GB de swap).
 
 ```
-Navegador ──HTTPS──> Nginx ── plastifiesta.104.236.254.247.sslip.io
+Navegador ──HTTPS──> Nginx ── plastifiesta.party (y plastifiesta.104.236.254.247.sslip.io)
                         ├── /      → /var/www/plastifiesta        (build de Vue)
                         └── /api/  → 127.0.0.1:3003               (NestJS con pm2: plastifiesta-api)
                                           └── MySQL 8 (127.0.0.1:3306, base plastifiesta)
@@ -13,7 +13,7 @@ Navegador ──HTTPS──> Nginx ── plastifiesta.104.236.254.247.sslip.io
 |---|---|---|---|
 | Distribuidora del Sol | `104.236.254.247.sslip.io` | 3001 | PostgreSQL |
 | De boca en boca | `debocaenboca.104.236.254.247.sslip.io` | 3002 | PostgreSQL |
-| **Plastifiesta** | `plastifiesta.104.236.254.247.sslip.io` | **3003** | **MySQL** |
+| **Plastifiesta** | `plastifiesta.party` (también `plastifiesta.104.236.254.247.sslip.io`) | **3003** | **MySQL** |
 
 Todo se compila en su Mac y se sube ya compilado (`deploy/deploy.sh`). En el servidor solo se instalan las dependencias de producción.
 
@@ -84,8 +84,10 @@ Completar `DB_PASSWORD` (la del paso 2), `JWT_SECRET` y `ADMIN_PASSWORD` (contra
 cp /root/plastifiesta/deploy/nginx-plastifiesta.conf /etc/nginx/sites-available/plastifiesta
 ln -sf /etc/nginx/sites-available/plastifiesta /etc/nginx/sites-enabled/plastifiesta
 nginx -t && systemctl reload nginx
-certbot --nginx -d plastifiesta.104.236.254.247.sslip.io
+certbot --nginx -d plastifiesta.party -d www.plastifiesta.party -d plastifiesta.104.236.254.247.sslip.io
 ```
+
+El dominio `plastifiesta.party` está en Cloudflare. Sus registros DNS (`A @` y `A www` → `104.236.254.247`) van en **DNS only** (nube gris) para que certbot pueda emitir el certificado. Si después se activa el proxy de Cloudflare (nube naranja), el modo SSL/TLS tiene que ser **Full (strict)**; con "Flexible" la página entra en un ciclo de redirecciones.
 
 ### 5. Primer despliegue (desde la Mac)
 
@@ -109,7 +111,7 @@ rsync -az root@104.236.254.247:/root/plastifiesta/respaldos/ ~/Respaldos/plastif
 
 ### 7. Entrar
 
-`https://plastifiesta.104.236.254.247.sslip.io` con `danny` y la contraseña de `ADMIN_PASSWORD`. Cambiarla de inmediato y crear un usuario por cada vendedor.
+`https://plastifiesta.party` con `danny` y la contraseña de `ADMIN_PASSWORD`. Cambiarla de inmediato y crear un usuario por cada vendedor.
 
 ## Actualizar (cada vez)
 
