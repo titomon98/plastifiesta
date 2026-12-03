@@ -39,4 +39,4 @@ npm test            # pruebas unitarias (Vitest)
 
 ## Base de datos
 
-`DB_SYNC=true` crea y actualiza las tablas a partir de las entidades (solo desarrollo). Antes de producción, generar migraciones de TypeORM y poner `DB_SYNC=false`.
+Las tablas salen de migraciones de TypeORM (`src/migrations`), que la app corre al arrancar cuando `DB_SYNC=false` (desarrollo y producción). Al cambiar una entidad: `npm run migracion:generar -- src/migrations/NombreDelCambio`. La conexión está en `src/data-source.ts`. Despliegue: [DEPLOY.md](../DEPLOY.md).

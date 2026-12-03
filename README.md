@@ -33,7 +33,9 @@ npm install
 npm run dev
 ```
 
-En el primer arranque el backend crea las tablas (`DB_SYNC=true`), el usuario administrador definido en `ADMIN_USUARIO` / `ADMIN_PASSWORD` y la ubicación "Principal".
+En el primer arranque el backend crea las tablas (migraciones de `backend/src/migrations`), el usuario administrador definido en `ADMIN_USUARIO` / `ADMIN_PASSWORD` y la ubicación "Principal".
+
+Publicar en el servidor: ver [DEPLOY.md](DEPLOY.md) (`bash deploy/deploy.sh`).
 
 ## Identidad visual
 

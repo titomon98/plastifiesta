@@ -7,12 +7,6 @@ import { Ubicacion } from './catalogos/catalogos.entities.js';
 import { ErroresBdFilter } from './common/bd.js';
 import { Usuario } from './usuarios/usuario.entity.js';
 
-try {
-  process.loadEnvFile();
-} catch {
-  // sin .env: se usan las variables del entorno
-}
-
 /** Primer arranque: crea el administrador (desde .env) y una ubicación inicial. */
 async function datosIniciales(ds: DataSource) {
   const log = new Logger('Inicio');

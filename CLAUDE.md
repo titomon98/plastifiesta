@@ -14,6 +14,7 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - El proyecto parte del **sistema de la agrodistribuidora** del desarrollador (Laravel 5.8 + Vue 2, inventario y ventas), ya migrado a este repositorio: su estructura y módulos se adaptaron aquí y la carpeta original se retiró. Cambiar identidad visual y adaptar reglas de negocio.
 - **Stack real (decidido por el desarrollador el 01/12/2026):** backend NestJS 12 + TypeScript (ESM) + TypeORM + **MySQL**, autenticación JWT (`@nestjs/jwt` con guard global y `@SoloAdmin()`); frontend Vue 3 + Vite + Vue Router con la **plantilla Aero de ACYSA** (Bootstrap 4.2, en `frontend/src/plantilla`). Ver `README.md` de cada carpeta.
 - Es un **sistema web** (no de escritorio). Accesible desde computadora, tablet y celular. **Requiere conexión a internet**; no se construye modo sin conexión.
+- **Despliegue (decidido el 03/12/2026):** mismo droplet que Distribuidora del Sol y De boca en boca (`104.236.254.247`, 512 MB), con **MySQL instalado ahí**, API en el puerto 3003 y `plastifiesta.104.236.254.247.sslip.io`. Ver `DEPLOY.md`. Las tablas se cambian con **migraciones** (`DB_SYNC=false`), nunca con `synchronize` en producción.
 - Proyecto independiente: su propio repositorio, esquema de base de datos y configuración. No compartir código ni datos con la agrodistribuidora.
 
 ## Identidad visual
@@ -148,3 +149,8 @@ Si algo no está en este archivo, **preguntar al desarrollador** en lugar de sup
 - Si hará falta vender por "medio fardo" u otras presentaciones intermedias.
 - Cuántas ubicaciones tiene la bodega y su nombre.
 - Número aproximado de productos del catálogo (Danny lo preguntó y falta definir).
+- **Excel del 02/12/2026** (`Ejemplo Productos (1).xlsx`, una hoja por tipo): trae precio público y por mayor de la presentación pequeña y **un solo precio por fardo**. No cargarlo todavía. Ya quedó corregido: unidades por paquete y total por fardo en bandejas, bolsas y vasos; cantidades como número. Productos sin marca van con la marca **en blanco** (no "X"). Falta que Danny confirme:
+  - Si el fardo tiene más de un precio.
+  - Bolsas: si en Mega Jumbo y Rollo la columna "por 500" es el precio por mayor de cada paquete o rollo, y si la última columna ("por Mayor") es el precio del fardo.
+  - Morraleta (confirmado 03/12/2026): costo Q250 el ciento (Q2.50 c/u). Venta: unidad Q5, media docena Q24 (Q4 c/u), docena Q35 (≈Q2.92 c/u). Presentaciones: unidad, media docena (6), docena (12) y ciento (100, para compra). Existencia: 2 docenas (24 unidades).
+  - Columnas de tamaño y de ubicación, precio por ciento de los vasos y si los cubiertos se venden por bulto.

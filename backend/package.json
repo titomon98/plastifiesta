@@ -18,7 +18,9 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "datos:prueba": "node scripts/datos-prueba.mjs"
+    "datos:prueba": "node scripts/datos-prueba.mjs",
+    "migracion:generar": "nest build && typeorm migration:generate -d dist/data-source.js",
+    "migracion:correr": "nest build && typeorm migration:run -d dist/data-source.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
