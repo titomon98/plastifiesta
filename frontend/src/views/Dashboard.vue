@@ -63,7 +63,7 @@ const meses = computed(() => {
     <div v-if="esAdmin()" class="card">
       <div class="body">
         <div class="header p-0"><h2><strong>Ventas y compras</strong> del año</h2></div>
-        <div class="d-flex align-items-end gap-2 mt-3" style="height: 200px">
+        <div class="grafica d-flex align-items-end gap-2 mt-3" style="height: 200px">
           <div v-for="m in meses" :key="m.nombre" class="flex-fill d-flex flex-column align-items-center h-100">
             <div class="d-flex align-items-end gap-1 flex-grow-1 w-100 justify-content-center">
               <div class="barra" :style="{ height: (m.venta / m.max) * 100 + '%', background: 'var(--pf-azul)' }" :title="`Ventas ${q(m.venta)}`" />

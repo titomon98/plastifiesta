@@ -99,7 +99,7 @@ onMounted(async () => {
         </div>
       </form>
       <div class="table-responsive">
-        <table class="table table-hover c_table theme-color align-middle">
+        <table v-tarjetas class="table table-hover c_table theme-color align-middle">
           <thead><tr><th>Producto</th><th>Ubicación</th><th>Existencia</th><th v-if="esAdmin()" /></tr></thead>
           <tbody>
             <tr v-for="e in lista.data" :key="e.id">

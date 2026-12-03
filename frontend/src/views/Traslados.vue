@@ -95,12 +95,12 @@ onMounted(async () => {
 <template>
   <div class="card">
     <div class="body">
-      <div class="d-flex mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <p class="text-muted small mb-0 mr-auto">El traslado se crea pendiente; las existencias se mueven al confirmar la recepción.</p>
-        <button class="btn btn-primary" :disabled="ubicaciones.length < 2" @click="abrirNuevo"><i class="zmdi zmdi-plus mr-1" />Nuevo traslado</button>
+        <button class="btn btn-primary text-nowrap" :disabled="ubicaciones.length < 2" :title="ubicaciones.length < 2 ? 'Se necesitan al menos dos ubicaciones activas' : ''" @click="abrirNuevo"><i class="zmdi zmdi-plus mr-1" />Nuevo traslado</button>
       </div>
       <div class="table-responsive">
-        <table class="table table-hover c_table theme-color align-middle">
+        <table v-tarjetas class="table table-hover c_table theme-color align-middle">
           <thead><tr><th>#</th><th>Fecha</th><th>Origen</th><th>Destino</th><th>Registró</th><th>Estado</th><th /></tr></thead>
           <tbody>
             <tr v-for="t in lista.data" :key="t.id">
@@ -134,7 +134,7 @@ onMounted(async () => {
       <div class="col-12"><input v-model.trim="nuevo.descripcion" class="form-control" placeholder="Observaciones" /></div>
       <div class="col-12"><BuscadorProducto :ubicacion-id="nuevo.origenId" @elegir="agregar" /></div>
       <div class="col-12">
-        <table class="table align-middle">
+        <table v-tarjetas class="table align-middle">
           <thead><tr><th>Producto</th><th>En origen</th><th style="width: 150px">Cantidad</th><th /></tr></thead>
           <tbody>
             <tr v-for="(l, i) in nuevo.lineas" :key="l.presentacion.id">
@@ -159,7 +159,7 @@ onMounted(async () => {
       <span class="badge ml-1" :class="ESTADO[detalle.estado]">{{ detalle.estado }}</span>
       <span v-if="detalle.recibidoPor" class="small text-muted d-block">Recibió {{ detalle.recibidoPor.nombre }} el {{ fecha(detalle.fechaRecibido) }}</span>
     </p>
-    <table class="table align-middle">
+    <table v-tarjetas class="table align-middle">
       <thead><tr><th>Producto</th><th class="text-right">Enviado</th><th style="width: 150px">Recibido</th></tr></thead>
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">

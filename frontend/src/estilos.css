@@ -113,15 +113,20 @@ body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
 .table.c_table tr td.text-right { white-space: nowrap; }
 .card .body + .body { padding-top: 0; }
 
-/* Modal: pantalla completa en celular. */
+/* Modal: encabezado y botones siempre visibles; solo el contenido se desplaza.
+   dvh = alto visible real (en iPhone/Android 100vh incluye la barra del navegador y tapaba los botones). */
 .modal-dialog.modal-xl { max-width: 1140px; }
-.modal-body { max-height: calc(100vh - 200px); overflow-y: auto; }
+.modal-body { max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px); overflow-y: auto; }
 .modal-header { background: var(--pf-azul); color: #fff; }
 .modal-header .close { color: #fff !important; opacity: 0.9; text-shadow: none; }
+.modal-header { align-items: center; }
+.modal-header .modal-title { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+/* Celular: pantalla completa. */
 @media (max-width: 575.98px) {
-  .modal-dialog { margin: 0; max-width: none; min-height: 100%; }
-  .modal-content { min-height: 100vh; border-radius: 0; }
-  .modal-body { max-height: none; }
+  .modal-dialog { margin: 0; max-width: none; height: 100%; }
+  .modal-content { height: 100vh; height: 100dvh; border-radius: 0; }
+  .modal-body { flex: 1 1 auto; max-height: none; }
+  .modal-footer .btn { flex: 1 1 0; }
 }
 
 .kpi .valor {
@@ -248,4 +253,88 @@ body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
     max-width: none;
     z-index: 1040;
   }
+}
+
+/* La plantilla le da margen a todos los botones: dentro de un input-group los desalinea. */
+.input-group .btn { margin: 0; }
+.pos .input-group { flex-wrap: nowrap; }
+
+/* ===== Celular y tablet ===== */
+@media (max-width: 767.98px) {
+  /* El título no queda debajo de la campana ni del botón del menú (fijos arriba a la derecha). */
+  .block-header .col-12 { padding-right: 120px; }
+  .block-header h2 { font-size: 1.15rem; }
+  .block-header .breadcrumb { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  /* Gráfica del inicio: los 12 meses caben en pantalla. */
+  .grafica { gap: 2px !important; }
+  .grafica > div { min-width: 0; }
+  .grafica small { font-size: 0.65rem; }
+  .input-group-lg > .form-control { font-size: 1rem; }
+}
+
+/* Tablas como tarjetas en celular (directiva v-tarjetas en main.js). */
+@media (max-width: 575.98px) {
+  .tabla-tarjetas thead { display: none; }
+  .tabla-tarjetas,
+  .tabla-tarjetas tbody,
+  .tabla-tarjetas tfoot { display: block; width: 100%; }
+  .tabla-tarjetas tbody tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid #e6e8ee;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .table.tabla-tarjetas td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 0.75rem;
+    padding: 0.4rem 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+  }
+  .table.tabla-tarjetas td::before {
+    content: attr(data-label);
+    flex: 0 1 45%;
+    margin-right: auto;
+    font-weight: 700;
+    color: var(--pf-azul);
+    text-align: left;
+  }
+  /* La primera columna (producto, nombre, fecha) es el título de la tarjeta. */
+  .table.tabla-tarjetas td:first-child {
+    display: block;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #eef0f4;
+    font-weight: 600;
+    text-align: left;
+  }
+  .table.tabla-tarjetas td:first-child::before,
+  .table.tabla-tarjetas td[data-label='']::before,
+  .table.tabla-tarjetas td:not([data-label])::before { display: none; }
+  .table.tabla-tarjetas td:not([data-label]) { display: block; text-align: center; }
+  .tabla-tarjetas tfoot tr { display: flex; justify-content: space-between; padding: 0 0.75rem; }
+  .tabla-tarjetas tfoot th { border: 0; }
+  .tabla-tarjetas tfoot th:empty { display: none; }
+  .tabla-tarjetas td .input-group,
+  .tabla-tarjetas td > .form-control { max-width: 180px; }
+}
+
+/* Tablet: tablas más compactas para que quepan sin desplazarse de lado. */
+@media (min-width: 576px) and (max-width: 991.98px) {
+  .table.c_table th,
+  .table.c_table td { padding: 0.5rem 0.4rem; font-size: 0.85rem; }
+  .table.c_table thead th { white-space: normal; vertical-align: bottom; }
+  .table.c_table tr td.col-precios { white-space: pre; }
+}
+
+/* Tablas que se deslizan de lado: la última columna (Opciones) queda fija a la derecha. */
+@media (min-width: 576px) {
+  .table-responsive .table.c_table tr > :last-child { position: sticky; right: 0; z-index: 1; }
+  .table-responsive .table.c_table tbody td:last-child { background: #fff; }
+  .table-responsive .table.c_table thead th:last-child { background: var(--pf-azul); }
 }

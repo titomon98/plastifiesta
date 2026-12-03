@@ -48,7 +48,7 @@ onMounted(cargar)
         <div class="col-auto ml-md-auto"><RouterLink to="/venta" class="btn btn-primary"><i class="zmdi zmdi-plus mr-1" />Nueva venta</RouterLink></div>
       </form>
       <div class="table-responsive">
-        <table class="table table-hover c_table theme-color align-middle">
+        <table v-tarjetas class="table table-hover c_table theme-color align-middle">
           <thead><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th>Ubicación</th><th class="text-right">Total</th><th>Estado</th><th /></tr></thead>
           <tbody>
             <tr v-for="v in lista.data" :key="v.id">
@@ -77,7 +77,7 @@ onMounted(cargar)
       {{ fecha(detalle.fecha) }} · {{ detalle.cliente?.nombre ?? 'Consumidor final' }} (NIT {{ detalle.nit }}) · Vendedor: {{ detalle.usuario.nombre }}
       <span v-if="detalle.estado === 'anulada'" class="badge badge-danger ml-1">Anulada</span>
     </p>
-    <table class="table">
+    <table v-tarjetas class="table">
       <thead><tr><th>Producto</th><th>Precio</th><th class="text-right">Cant.</th><th class="text-right">P. unit.</th><th class="text-right">Subtotal</th></tr></thead>
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">

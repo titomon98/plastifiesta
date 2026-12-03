@@ -121,7 +121,7 @@ onMounted(cargar)
       </form>
 
       <div class="table-responsive">
-        <table class="table table-hover c_table theme-color align-middle">
+        <table v-tarjetas class="table table-hover c_table theme-color align-middle">
           <thead>
             <tr>
               <th v-for="col in columnas" :key="col.label">{{ col.label }}</th>
@@ -130,7 +130,7 @@ onMounted(cargar)
           </thead>
           <tbody>
             <tr v-for="fila in lista.data" :key="fila.id">
-              <td v-for="col in columnas" :key="col.label" :class="{ 'text-right': col.formato === 'q' }">{{ mostrar(col, fila) }}</td>
+              <td v-for="col in columnas" :key="col.label" :class="[col.clase, { 'text-right': col.formato === 'q' }]">{{ mostrar(col, fila) }}</td>
               <td v-if="puedeEditar" class="text-right text-nowrap">
                 <button class="btn btn-sm btn-warning mr-1" title="Editar" @click="abrir(fila)"><i class="zmdi zmdi-edit" /></button>
                 <button

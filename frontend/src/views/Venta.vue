@@ -126,7 +126,7 @@ async function cobrar() {
 
       <div class="card">
         <div class="table-responsive">
-          <table class="table align-middle mb-0">
+          <table v-tarjetas class="table align-middle mb-0">
             <thead>
               <tr><th>Producto</th><th>Precio</th><th style="width: 150px">Cantidad</th><th class="text-right">Subtotal</th><th /></tr>
             </thead>

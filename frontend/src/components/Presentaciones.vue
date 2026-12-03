@@ -45,11 +45,13 @@ function quitar(i) {
         <label class="form-label small mb-1">Código de barras</label>
         <input v-model="f.codigo" class="form-control" maxlength="60" autocomplete="off" />
       </div>
-      <div v-for="[campo, etiqueta] in [['precioUnidad', 'Precio unidad'], ['precioMenudeo', 'Menudeo'], ['precioMayoreo', 'Mayoreo']]" :key="campo" class="col-4 col-md-3 mb-2">
+      <div class="col-12 small font-weight-bold mb-1">Precios de venta (Q)</div>
+      <div v-for="[campo, etiqueta] in [['precioUnidad', 'Unidad'], ['precioMenudeo', 'Menudeo'], ['precioMayoreo', 'Mayoreo']]" :key="campo" class="col-4 col-md-3 mb-2">
         <label class="form-label small mb-1">{{ etiqueta }} *</label>
         <div class="input-group">
-          <div class="input-group-prepend"><span class="input-group-text">Q</span></div>
-          <input v-model="f[campo]" type="number" min="0" step="0.01" class="form-control" required />
+          <!-- En celular no cabe el "Q" junto al precio; el título de arriba ya lo dice. -->
+          <div class="input-group-prepend d-none d-sm-flex"><span class="input-group-text">Q</span></div>
+          <input v-model="f[campo]" type="number" min="0" step="0.01" class="form-control px-2" required />
         </div>
       </div>
       <div class="col-12 col-md-3 mb-2 d-flex align-items-end">

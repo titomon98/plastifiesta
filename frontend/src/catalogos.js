@@ -115,6 +115,7 @@ export const catalogos = {
       { label: 'Presentaciones', valor: (r) => r.presentaciones.map(nombrePresentacion).join('\n') },
       {
         label: 'Precios (unidad / menudeo / mayoreo)',
+        clase: 'col-precios',
         valor: (r) => r.presentaciones.map((p) => [p.precioUnidad, p.precioMenudeo, p.precioMayoreo].map(q).join(' / ')).join('\n'),
       },
       { label: 'Costo', valor: (r) => `Q ${Number(r.costo).toFixed(4)} / ${r.unidadBase}`, soloAdmin: true },
