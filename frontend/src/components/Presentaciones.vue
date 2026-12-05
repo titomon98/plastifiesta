@@ -1,5 +1,6 @@
 <script setup>
 // Presentaciones del producto (tira, ciento, quinientas, fardo): cuántas unidades trae, código y tres precios.
+import { api, avisos } from '../api.js'
 import { filaNueva, unidadesDe } from '../presentaciones.js'
 
 const props = defineProps({ registro: { type: Object, required: true } })
@@ -7,6 +8,15 @@ const r = props.registro
 const u = (k) => unidadesDe(r.filas, k)
 const base = () => r.unidadBase?.trim() || 'unidad'
 const miles = (n) => Number(n).toLocaleString('es-GT')
+
+/** Para lo que no trae código de fábrica: un EAN-13 interno libre (se imprime en Productos → Etiquetas). */
+async function generar(f) {
+  try {
+    f.codigo = (await api('/productos/codigo-nuevo')).codigo
+  } catch (e) {
+    avisos.error(e)
+  }
+}
 
 function quitar(i) {
   const [fuera] = r.filas.splice(i, 1)
@@ -43,7 +53,14 @@ function quitar(i) {
       </div>
       <div class="col-12 col-md-4 mb-2">
         <label class="form-label small mb-1">Código de barras</label>
-        <input v-model="f.codigo" class="form-control" maxlength="60" autocomplete="off" />
+        <div class="input-group flex-nowrap">
+          <input v-model="f.codigo" class="form-control" maxlength="60" autocomplete="off" placeholder="Escanee o genere" />
+          <div v-if="!f.codigo" class="input-group-append">
+            <button type="button" class="btn btn-outline-primary" title="Generar un código interno para imprimir en etiqueta" @click="generar(f)">
+              <i class="zmdi zmdi-flash mr-1" />Generar
+            </button>
+          </div>
+        </div>
       </div>
       <div class="col-12 small font-weight-bold mb-1">Precios de venta (Q)</div>
       <div v-for="[campo, etiqueta] in [['precioUnidad', 'Unidad'], ['precioMenudeo', 'Menudeo'], ['precioMayoreo', 'Mayoreo']]" :key="campo" class="col-4 col-md-3 mb-2">

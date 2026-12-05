@@ -33,6 +33,7 @@ export const router = createRouter({
         catalogo('ubicaciones', 'ubicaciones'),
         catalogo('proveedores', 'proveedores'),
         catalogo('usuarios', 'usuarios'),
+        { path: 'etiquetas', component: () => import('./views/Etiquetas.vue'), meta: { titulo: 'Etiquetas', admin: true } },
         { path: 'compras', component: () => import('./views/Compras.vue'), meta: { titulo: 'Compras', admin: true } },
         { path: 'traslados', component: () => import('./views/Traslados.vue'), meta: { titulo: 'Traslados', admin: true } },
       ],

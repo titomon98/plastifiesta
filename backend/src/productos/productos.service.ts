@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { ListaQuery, paginar } from '../common/bd.js';
+import { eanInterno } from '../common/ean.js';
 import { Presentacion, Producto } from './producto.entity.js';
 import type { DatosProducto } from './productos.controller.js';
 
@@ -62,6 +63,13 @@ export class ProductosService {
     return r.entities.map((pr) =>
       Object.assign(pr, { existencia: Number(r.raw.find((x) => x.pr_id === pr.id)?.existencia ?? 0) }),
     );
+  }
+
+  async codigoNuevo() {
+    for (;;) {
+      const codigo = eanInterno();
+      if (!(await this.ds.getRepository(Presentacion).existsBy({ codigo }))) return { codigo };
+    }
   }
 
   async obtener(id: number, conCosto: boolean, m?: EntityManager) {

@@ -147,6 +147,7 @@ body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
 
 @media print {
   .no-print,
+  .block-header,
   .sidebar,
   .navbar-right,
   .mobile_menu {

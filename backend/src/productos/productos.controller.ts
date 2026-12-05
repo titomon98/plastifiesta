@@ -68,6 +68,10 @@ export class ProductosController {
   @Get('buscar') buscar(@Query() q: BuscarQuery) {
     return this.svc.buscar(q.q.trim(), q.ubicacionId);
   }
+  /** Código de barras interno libre para una presentación que no trae código de fábrica. */
+  @SoloAdmin() @Get('codigo-nuevo') codigoNuevo() {
+    return this.svc.codigoNuevo();
+  }
   @Get(':id') obtener(@Param('id', ParseIntPipe) id: number, @UsuarioActual() u: Usuario) {
     return this.svc.obtener(id, u.rol === 'admin');
   }

@@ -18,6 +18,7 @@ const MENU = [
   { grupo: 'Inventario', icono: 'zmdi-dropbox', items: [
     { to: '/productos', texto: 'Productos' },
     { to: '/existencias', texto: 'Existencias' },
+    { to: '/etiquetas', texto: 'Etiquetas', admin: true },
     { to: '/traslados', texto: 'Traslados', admin: true },
     { to: '/categorias', texto: 'Categorías', admin: true },
     { to: '/marcas', texto: 'Marcas', admin: true },
