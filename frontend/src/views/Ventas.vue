@@ -82,9 +82,15 @@ onMounted(cargar)
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">
           <td>{{ nombreProducto(d.producto) }} · {{ nombrePresentacion(d.presentacion) }}</td>
-          <td class="text-capitalize">{{ d.tipoPrecio }}</td>
+          <td>
+            <span class="text-capitalize">{{ d.tipoPrecio }}</span>
+            <span v-if="d.precioLista !== d.precioUnitario" class="badge badge-warning ml-1" :title="`Precio de lista ${q(d.precioLista)}`">ajustado</span>
+          </td>
           <td class="text-right">{{ d.cantidad }}</td>
-          <td class="text-right">{{ q(d.precioUnitario) }}</td>
+          <td class="text-right">
+            {{ q(d.precioUnitario) }}
+            <small v-if="d.precioLista !== d.precioUnitario" class="d-block text-muted"><s>{{ q(d.precioLista) }}</s></small>
+          </td>
           <td class="text-right">{{ q(d.subtotal) }}</td>
         </tr>
       </tbody>

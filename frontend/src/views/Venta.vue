@@ -1,5 +1,5 @@
 <script setup>
-// Pantalla de mostrador: escanear, elegir precio (unidad por defecto), cobrar y calcular vuelto.
+// Pantalla de mostrador: escanear, elegir precio (unidad por defecto, ajustable hasta el mayorista), cobrar y calcular vuelto.
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, avisos, uuid } from '../api.js'
 import BuscadorProducto from '../components/BuscadorProducto.vue'
@@ -45,21 +45,29 @@ function agregar(p) {
   // p es una presentación (Tira, Fardo…) con su producto: escanear la misma suma una más.
   const existente = lineas.value.find((l) => l.presentacion.id === p.id)
   if (existente) existente.cantidad++
-  else lineas.value.push({ presentacion: p, cantidad: 1, tipoPrecio: 'unidad' })
+  else lineas.value.push({ presentacion: p, cantidad: 1, tipoPrecio: 'unidad', precio: p.precioUnidad })
 }
 
-const precio = (l) => l.presentacion[TIPOS_PRECIO.find((t) => t.tipo === l.tipoPrecio).campo]
+const lista = (l) => l.presentacion[TIPOS_PRECIO.find((t) => t.tipo === l.tipoPrecio).campo]
+function elegirPrecio(l, t) {
+  l.tipoPrecio = t.tipo
+  l.precio = l.presentacion[t.campo]
+}
+/** El vendedor puede ajustar el precio, pero no por debajo del mayorista (el backend lo vuelve a validar). */
+const ajustado = (l) => centavos(l.precio) !== centavos(lista(l))
+const muyBajo = (l) => ajustado(l) && !(centavos(l.precio) >= centavos(l.presentacion.precioMayoreo))
 /** Varias presentaciones del mismo producto salen de la misma existencia (unidad base). */
 const unidadesEnCarrito = (productoId) =>
   lineas.value.filter((l) => l.presentacion.productoId === productoId).reduce((a, l) => a + l.presentacion.unidades * (l.cantidad || 0), 0)
 const alcanza = (l) => unidadesEnCarrito(l.presentacion.productoId) <= l.presentacion.existencia
-const subtotal = (l) => centavos(precio(l)) * (l.cantidad || 0)
+const subtotal = (l) => centavos(l.precio) * (l.cantidad || 0)
 const total = computed(() => lineas.value.reduce((a, l) => a + subtotal(l), 0))
 const vuelto = computed(() => centavos(efectivo.value) - total.value)
 
 async function cobrar() {
   if (!lineas.value.length) return
   if (lineas.value.some((l) => !(l.cantidad >= 1))) return avisos.error('Revise las cantidades')
+  if (lineas.value.some(muyBajo)) return avisos.error('Hay precios por debajo del precio mayorista')
   if (efectivo.value !== '' && vuelto.value < 0) return avisos.error('El efectivo recibido no cubre el total')
   enviando.value = true
   try {
@@ -70,7 +78,12 @@ async function cobrar() {
         ubicacionId: ubicacionId.value,
         clienteId: clienteId.value || undefined,
         nit: nit.value || 'CF',
-        detalles: lineas.value.map((l) => ({ presentacionId: l.presentacion.id, cantidad: l.cantidad, tipoPrecio: l.tipoPrecio })),
+        detalles: lineas.value.map((l) => ({
+          presentacionId: l.presentacion.id,
+          cantidad: l.cantidad,
+          tipoPrecio: l.tipoPrecio,
+          precioUnitario: ajustado(l) ? Number(l.precio) : undefined,
+        })),
       },
     })
     const r = await avisos.fire({
@@ -147,11 +160,25 @@ async function cobrar() {
                       type="button"
                       class="btn"
                       :class="l.tipoPrecio === t.tipo ? 'btn-primary' : 'btn-outline-primary'"
-                      @click="l.tipoPrecio = t.tipo"
+                      @click="elegirPrecio(l, t)"
                     >
                       {{ t.etiqueta }}<br /><b>{{ q(l.presentacion[t.campo]) }}</b>
                     </button>
                   </div>
+                  <div class="input-group input-group-sm mt-1 precio-ajuste">
+                    <div class="input-group-prepend"><span class="input-group-text">Q</span></div>
+                    <input
+                      v-model="l.precio"
+                      type="number"
+                      :min="l.presentacion.precioMayoreo"
+                      step="0.01"
+                      class="form-control"
+                      :class="{ 'is-invalid': muyBajo(l), 'border-warning': ajustado(l) && !muyBajo(l) }"
+                      :aria-label="`Precio de ${nombrePresentacion(l.presentacion)}`"
+                    />
+                  </div>
+                  <small v-if="muyBajo(l)" class="d-block text-danger font-weight-bold">Mínimo {{ q(l.presentacion.precioMayoreo) }}</small>
+                  <small v-else-if="ajustado(l)" class="d-block text-muted">Ajustado (lista {{ q(lista(l)) }})</small>
                 </td>
                 <td>
                   <div class="input-group">
@@ -185,7 +212,7 @@ async function cobrar() {
           <div v-if="efectivo !== ''" class="fs-4 mb-3" :class="vuelto < 0 ? 'text-danger' : 'text-success'">
             {{ vuelto < 0 ? 'Falta' : 'Vuelto' }}: <b>{{ q(deCentavos(Math.abs(vuelto))) }}</b>
           </div>
-          <button class="btn btn-success btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId" @click="cobrar">
+          <button class="btn btn-success btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId || lineas.some(muyBajo)" @click="cobrar">
             <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-money mr-2" />Cobrar
           </button>
           <button v-if="lineas.length" class="btn btn-link text-danger w-100 mt-2" @click="lineas = []">Vaciar carrito</button>

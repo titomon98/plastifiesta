@@ -5,6 +5,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -22,6 +23,8 @@ class DetalleVentaDto {
   @IsInt() presentacionId: number;
   @IsInt() @Min(1) cantidad: number;
   @IsIn(TIPOS_PRECIO) tipoPrecio: TipoPrecio;
+  /** Precio ajustado por el vendedor; sin él se cobra el precio del nivel elegido. */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) precioUnitario?: number;
 }
 class VentaDto {
   @IsOptional() @IsUUID() clave?: string;

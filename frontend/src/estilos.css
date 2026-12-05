@@ -338,3 +338,6 @@ body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
   .table-responsive .table.c_table tbody td:last-child { background: #fff; }
   .table-responsive .table.c_table thead th:last-child { background: var(--pf-azul); }
 }
+
+/* Venta: campo para ajustar el precio de una línea. */
+.precio-ajuste { max-width: 150px; }

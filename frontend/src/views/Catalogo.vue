@@ -90,6 +90,29 @@ async function cambiarActivo(fila) {
   }
 }
 
+/** Botón + junto a un select: crea la opción (o elige la que ya existe con ese nombre) y la deja seleccionada. */
+async function crearOpcion(f) {
+  const { value } = await avisos.fire({
+    title: f.nuevo,
+    input: 'text',
+    inputAttributes: { maxlength: 80, autocomplete: 'off' },
+    showCancelButton: true,
+    confirmButtonText: 'Crear',
+    cancelButtonText: 'Cancelar',
+    inputValidator: (v) => (!v.trim() ? 'Escriba el nombre' : undefined),
+  })
+  const nombre = value?.trim()
+  if (!nombre) return
+  const igual = opciones[f.key]?.find((o) => o.nombre.toLowerCase() === nombre.toLowerCase())
+  try {
+    const nueva = igual ?? (await api(f.crearEn, { method: 'POST', body: { nombre } }))
+    if (!igual) opciones[f.key] = await api(f.opcionesDe)
+    editando.value[f.key] = nueva.id
+  } catch (e) {
+    avisos.error(e)
+  }
+}
+
 const mostrar = (col, fila) => {
   const v = col.valor(fila)
   return col.formato === 'q' ? quetzales(v) : (v ?? '')
@@ -163,10 +186,15 @@ onMounted(cargar)
         </div>
         <template v-else>
           <label :for="f.key" class="form-label">{{ f.label }}<span v-if="f.requerido" class="text-danger"> *</span></label>
-          <select v-if="f.tipo === 'select'" :id="f.key" v-model="editando[f.key]" class="form-control" :required="f.requerido">
-            <option v-if="!f.requerido" value="">— Ninguna —</option>
-            <option v-for="o in f.opciones ?? opciones[f.key] ?? []" :key="o.id" :value="o.id">{{ o.nombre }}</option>
-          </select>
+          <div v-if="f.tipo === 'select'" :class="{ 'input-group flex-nowrap': f.crearEn && esAdmin() }">
+            <select :id="f.key" v-model="editando[f.key]" class="form-control" :required="f.requerido">
+              <option v-if="!f.requerido" value="">— Ninguna —</option>
+              <option v-for="o in f.opciones ?? opciones[f.key] ?? []" :key="o.id" :value="o.id">{{ o.nombre }}</option>
+            </select>
+            <div v-if="f.crearEn && esAdmin()" class="input-group-append">
+              <button type="button" class="btn btn-outline-primary" :title="f.nuevo" :aria-label="f.nuevo" @click="crearOpcion(f)"><i class="zmdi zmdi-plus" /></button>
+            </div>
+          </div>
           <textarea v-else-if="f.tipo === 'area'" :id="f.key" v-model="editando[f.key]" class="form-control" rows="2" />
           <div v-else-if="f.tipo === 'dinero'" class="input-group">
             <div class="input-group-prepend"><span class="input-group-text">Q</span></div>

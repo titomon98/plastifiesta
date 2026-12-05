@@ -3,6 +3,7 @@ import { extraPresentaciones } from './presentaciones.js'
 
 // Configuración de las pantallas de mantenimiento (las que en la agrodistribuidora eran *Component.vue casi iguales).
 // campo: { key, label, tipo: texto|password|dinero|select|check|area, requerido, opciones, opcionesDe, soloAdmin, ancho }
+//   select con crearEn (endpoint) y nuevo (título): botón + para crear la opción sin salir del formulario.
 // columna: { label, valor(fila), formato: 'q'|'bool' }
 
 export const catalogos = {
@@ -102,9 +103,9 @@ export const catalogos = {
     campos: [
       { key: 'nombre', label: 'Producto', requerido: true, ancho: 8 },
       { key: 'unidadBase', label: 'Unidad más pequeña', inicial: 'unidad', requerido: true, ancho: 4 },
-      { key: 'marcaId', label: 'Marca', tipo: 'select', opcionesDe: '/marcas/select', ancho: 4 },
-      { key: 'tamanoId', label: 'Tamaño / capacidad', tipo: 'select', opcionesDe: '/tamanos/select', ancho: 4 },
-      { key: 'categoriaId', label: 'Categoría', tipo: 'select', opcionesDe: '/categorias/select', ancho: 4 },
+      { key: 'marcaId', label: 'Marca', tipo: 'select', opcionesDe: '/marcas/select', crearEn: '/marcas', nuevo: 'Nueva marca', ancho: 4 },
+      { key: 'tamanoId', label: 'Tamaño / capacidad', tipo: 'select', opcionesDe: '/tamanos/select', crearEn: '/tamanos', nuevo: 'Nuevo tamaño / capacidad', ancho: 4 },
+      { key: 'categoriaId', label: 'Categoría', tipo: 'select', opcionesDe: '/categorias/select', crearEn: '/categorias', nuevo: 'Nueva categoría', ancho: 4 },
       { key: 'tieneVencimiento', label: 'Tiene fecha de vencimiento', tipo: 'check' },
       { key: 'descripcion', label: 'Descripción', tipo: 'area' },
     ],

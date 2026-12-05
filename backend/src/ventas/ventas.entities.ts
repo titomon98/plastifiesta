@@ -40,6 +40,9 @@ export class DetalleVenta {
   @Column({ type: 'int' }) unidades: number;
   /** Precio que eligió el vendedor (unidad / menudeo / mayoreo): base de los reportes por tipo de precio. */
   @Column({ type: 'enum', enum: TIPOS_PRECIO }) tipoPrecio: TipoPrecio;
+  /** Precio del nivel elegido; si difiere de precioUnitario, el vendedor ajustó el precio. */
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) precioLista: string;
+  /** Precio cobrado (nunca menor al mayorista cuando se ajusta). */
   @Column({ type: 'decimal', precision: 12, scale: 2 }) precioUnitario: string;
   /** Costo de una presentación al momento de vender, para la ganancia bruta. Solo administrador. */
   @Column({ type: 'decimal', precision: 16, scale: 6, select: false }) costoUnitario: string;

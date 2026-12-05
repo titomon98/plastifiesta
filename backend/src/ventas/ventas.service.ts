@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { Cliente } from '../catalogos/catalogos.entities.js';
@@ -16,7 +16,7 @@ export interface NuevaVenta {
   clienteId?: number;
   nit?: string;
   observaciones?: string;
-  detalles: { presentacionId: number; cantidad: number; tipoPrecio: TipoPrecio }[];
+  detalles: { presentacionId: number; cantidad: number; tipoPrecio: TipoPrecio; precioUnitario?: number }[];
 }
 
 export interface FiltroVentas {
@@ -59,7 +59,8 @@ export class VentasService {
   }
 
   /**
-   * El precio sale de la presentación según el nivel que eligió el vendedor (no se confía en el precio del navegador).
+   * El precio de lista sale de la presentación según el nivel que eligió el vendedor. El vendedor puede ajustarlo,
+   * pero nunca por debajo del precio mayorista (se valida aquí, no solo en el navegador).
    * Descuenta existencias en la misma transacción; si falta mercadería, no se registra nada.
    */
   async crear(d: NuevaVenta, u: Usuario) {
@@ -72,11 +73,17 @@ export class VentasService {
         const presentacion = await cargarPresentaciones(m, d.detalles.map((x) => x.presentacionId));
         const lineas = d.detalles.map((x) => {
           const pr = presentacion(x.presentacionId);
-          const precio = aCentavos(pr[CAMPO_PRECIO[x.tipoPrecio]]);
+          const lista = aCentavos(pr[CAMPO_PRECIO[x.tipoPrecio]]);
+          const precio = x.precioUnitario == null ? lista : aCentavos(x.precioUnitario);
+          if (precio !== lista && precio < aCentavos(pr.precioMayoreo))
+            throw new BadRequestException(
+              `${pr.producto.nombre} (${pr.nombre}): el precio mínimo es Q ${aQuetzales(aCentavos(pr.precioMayoreo))}`,
+            );
           return {
             ...x,
             productoId: pr.productoId,
             unidades: pr.unidades * x.cantidad,
+            lista,
             precio,
             costo: (Number(pr.producto.costo) * pr.unidades).toFixed(6),
             sub: precio * x.cantidad,
@@ -104,6 +111,7 @@ export class VentasService {
             cantidad: l.cantidad,
             unidades: l.unidades,
             tipoPrecio: l.tipoPrecio,
+            precioLista: aQuetzales(l.lista),
             precioUnitario: aQuetzales(l.precio),
             costoUnitario: l.costo,
             subtotal: aQuetzales(l.sub),
