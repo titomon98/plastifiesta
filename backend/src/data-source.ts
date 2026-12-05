@@ -14,6 +14,9 @@ export const opcionesBd: DataSourceOptions = {
   type: 'mysql',
   host: process.env.DB_HOST ?? 'localhost',
   port: Number(process.env.DB_PORT ?? 3306),
+  // Producción: por el socket de MySQL. Así caching_sha2_password no pide la llave RSA del servidor
+  // (por TCP sin TLS falla después de cada reinicio de MySQL). Si está vacío se usa host y puerto.
+  socketPath: process.env.DB_SOCKET || undefined,
   username: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME ?? 'plastifiesta',
