@@ -29,6 +29,12 @@ export class Venta {
   @Column({ type: 'date', utc: true, nullable: true }) fechaPago: string | null;
   /** Crédito: lo que falta pagar. Baja con cada abono; contado = 0. */
   @Column({ type: 'decimal', precision: 12, scale: 2, default: 0 }) saldo: string;
+  /** Caja (turno) en que se registró. Null en ventas anteriores al módulo de caja. */
+  @Column({ type: 'int', nullable: true }) cajaId: number | null;
+  /** Contado: cómo pagó. Crédito: null (paga con abonos). */
+  @Column({ type: 'enum', enum: ['efectivo', 'transferencia'], nullable: true }) metodoPago: 'efectivo' | 'transferencia' | null;
+  /** No. de transferencia o boleta. */
+  @Column({ type: 'varchar', length: 60, nullable: true }) referenciaPago: string | null;
   @OneToMany(() => DetalleVenta, (d) => d.venta) detalles: DetalleVenta[];
   @OneToMany(() => Abono, (a) => a.venta) abonos: Abono[];
 }
@@ -53,6 +59,8 @@ export class Abono {
   @Column({ type: 'decimal', precision: 12, scale: 2 }) saldoNuevo: string;
   @Column({ type: 'enum', enum: ['activo', 'anulado'], default: 'activo' }) estado: 'activo' | 'anulado';
   @Column({ type: 'varchar', length: 36, nullable: true, unique: true }) clave: string | null;
+  /** Caja de quien recibió el dinero (los abonos en efectivo suman al efectivo esperado del cierre). */
+  @Column({ type: 'int', nullable: true }) cajaId: number | null;
 }
 
 @Entity('detalle_ventas')

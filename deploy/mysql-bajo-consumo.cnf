@@ -21,3 +21,5 @@ read_rnd_buffer_size    = 256K
 key_buffer_size         = 8M
 character-set-server    = utf8mb4
 collation-server        = utf8mb4_unicode_ci
+# Las fechas (CURRENT_TIMESTAMP) se guardan en UTC: el backend las lee como UTC (timezone 'Z').
+default-time-zone       = '+00:00'

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { Lote } from '../inventario/inventario.entities.js';
 import { moverExistencia } from '../inventario/mover-existencia.js';
 import { cargarPresentaciones } from '../productos/cargar-presentaciones.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
@@ -79,8 +80,18 @@ export class TrasladosService {
         if (llego === 0) continue;
         const unidades = llego * det.unidadesPorPresentacion;
         const base = { productoId: det.productoId, usuarioId: u.id, referencia: `traslado:${id}` };
-        await moverExistencia(m, { ...base, ubicacionId: t.origenId, cantidad: -unidades, tipo: 'traslado_salida' });
-        await moverExistencia(m, { ...base, ubicacionId: t.destinoId, cantidad: unidades, tipo: 'traslado_entrada' });
+        // Lo que sale de cada lote entra al destino con la misma fecha de vencimiento.
+        const partes = await moverExistencia(m, { ...base, ubicacionId: t.origenId, cantidad: -unidades, tipo: 'traslado_salida' });
+        for (const p of partes) {
+          const lote = p.loteId ? await m.findOneByOrFail(Lote, { id: p.loteId }) : null;
+          await moverExistencia(m, {
+            ...base,
+            ubicacionId: t.destinoId,
+            cantidad: -p.cantidad,
+            tipo: 'traslado_entrada',
+            lote: lote ? { vencimiento: lote.vencimiento, codigo: lote.codigo } : undefined,
+          });
+        }
       }
     });
     return this.obtener(id);

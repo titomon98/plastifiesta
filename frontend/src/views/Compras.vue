@@ -4,7 +4,7 @@ import { api, avisos, esAdmin, uuid } from '../api.js'
 import BuscadorProducto from '../components/BuscadorProducto.vue'
 import Modal from '../components/Modal.vue'
 import Paginacion from '../components/Paginacion.vue'
-import { centavos, deCentavos, fecha, nombrePresentacion, nombreProducto, q } from '../formato.js'
+import { centavos, deCentavos, dmy, fecha, hoy, nombrePresentacion, nombreProducto, q } from '../formato.js'
 
 const filtro = reactive({ desde: '', hasta: '', page: 1, limit: 20 })
 const lista = ref({ data: [], total: 0 })
@@ -37,6 +37,8 @@ async function agregar(p) {
   nueva.value.lineas.push({ presentacion: p, cantidad: 1, costoUnitario: (Number(conCosto.costo) * p.unidades).toFixed(2) })
 }
 
+// Productos con vencimiento: cada línea lleva la fecha (y el lote, si trae) para las alertas.
+const conVencimiento = computed(() => nueva.value?.lineas.some((l) => l.presentacion.producto.tieneVencimiento))
 const totalNueva = computed(() => nueva.value?.lineas.reduce((a, l) => a + centavos(l.costoUnitario) * (l.cantidad || 0), 0) ?? 0)
 
 async function guardar() {
@@ -56,6 +58,8 @@ async function guardar() {
           presentacionId: l.presentacion.id,
           cantidad: l.cantidad,
           costoUnitario: admin ? Number(l.costoUnitario || 0).toFixed(2) : undefined,
+          vencimiento: l.vencimiento || undefined,
+          lote: l.lote || undefined,
         })),
       },
     })
@@ -136,7 +140,7 @@ onMounted(cargar)
       <div class="col-12"><BuscadorProducto @elegir="agregar" /></div>
       <div class="col-12 table-responsive">
         <table v-tarjetas class="table align-middle">
-          <thead><tr><th>Producto</th><th style="width: 120px">Cantidad</th><template v-if="admin"><th style="width: 170px">Costo c/u</th><th class="text-right">Subtotal</th></template><th /></tr></thead>
+          <thead><tr><th>Producto</th><th style="width: 120px">Cantidad</th><th v-if="conVencimiento" style="width: 170px">Vence / lote</th><template v-if="admin"><th style="width: 170px">Costo c/u</th><th class="text-right">Subtotal</th></template><th /></tr></thead>
           <tbody>
             <tr v-for="(l, i) in nueva.lineas" :key="l.presentacion.id">
               <td>
@@ -144,6 +148,12 @@ onMounted(cargar)
                 <small class="d-block text-muted">= {{ (l.presentacion.unidades * (l.cantidad || 0)).toLocaleString('es-GT') }} {{ l.presentacion.producto.unidadBase }}</small>
               </td>
               <td><input v-model.number="l.cantidad" type="number" min="1" step="1" class="form-control" required /></td>
+              <td v-if="conVencimiento">
+                <template v-if="l.presentacion.producto.tieneVencimiento">
+                  <input v-model="l.vencimiento" type="date" :min="hoy()" class="form-control" aria-label="Fecha de vencimiento" required />
+                  <input v-model.trim="l.lote" class="form-control form-control-sm mt-1" maxlength="40" placeholder="No. de lote (opcional)" aria-label="Número de lote" />
+                </template>
+              </td>
               <template v-if="admin">
                 <td><div class="input-group"><div class="input-group-prepend"><span class="input-group-text">Q</span></div><input v-model="l.costoUnitario" type="number" min="0" step="0.01" class="form-control" required /></div></td>
                 <td class="text-right">{{ q(deCentavos(centavos(l.costoUnitario) * (l.cantidad || 0))) }}</td>
@@ -151,7 +161,7 @@ onMounted(cargar)
               <td><button type="button" class="btn btn-sm btn-outline-danger" @click="nueva.lineas.splice(i, 1)"><i class="zmdi zmdi-close" /></button></td>
             </tr>
           </tbody>
-          <tfoot v-if="admin"><tr><th colspan="3" class="text-right">Total</th><th class="text-right">{{ q(deCentavos(totalNueva)) }}</th><th /></tr></tfoot>
+          <tfoot v-if="admin"><tr><th :colspan="conVencimiento ? 4 : 3" class="text-right">Total</th><th class="text-right">{{ q(deCentavos(totalNueva)) }}</th><th /></tr></tfoot>
         </table>
       </div>
     </form>
@@ -170,7 +180,10 @@ onMounted(cargar)
       <thead><tr><th>Producto</th><th class="text-right">Cant.</th><template v-if="admin"><th class="text-right">Costo</th><th class="text-right">Subtotal</th></template></tr></thead>
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">
-          <td>{{ nombreProducto(d.producto) }} · {{ nombrePresentacion(d.presentacion) }}</td><td class="text-right">{{ d.cantidad }}</td>
+          <td>
+            {{ nombreProducto(d.producto) }} · {{ nombrePresentacion(d.presentacion) }}
+            <small v-if="d.vencimiento" class="d-block text-muted">Vence {{ dmy(d.vencimiento) }}<template v-if="d.lote"> · lote {{ d.lote }}</template></small>
+          </td><td class="text-right">{{ d.cantidad }}</td>
           <template v-if="admin"><td class="text-right">{{ q(d.costoUnitario) }}</td><td class="text-right">{{ q(d.subtotal) }}</td></template>
         </tr>
       </tbody>

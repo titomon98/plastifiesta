@@ -1,5 +1,6 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import bcrypt from 'bcryptjs';
 import { DataSource } from 'typeorm';
 import { AppModule } from './app.module.js';
@@ -29,7 +30,9 @@ async function datosIniciales(ds: DataSource) {
   }
 }
 
-const app = await NestFactory.create(AppModule);
+const app = await NestFactory.create<NestExpressApplication>(AppModule);
+// La importación de productos manda miles de filas en un solo envío.
+app.useBodyParser('json', { limit: '5mb' });
 app.setGlobalPrefix('api');
 app.enableCors({ origin: process.env.FRONTEND_URL?.split(',') ?? true });
 app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));

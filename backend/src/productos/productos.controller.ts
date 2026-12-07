@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Put, Query } f
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -59,6 +60,31 @@ class BuscarQuery {
   @IsOptional() @Type(() => Number) @IsInt() ubicacionId?: number;
 }
 
+class FilaImportarDto {
+  @IsInt() fila: number;
+  @IsOptional() @IsString() @Length(0, 120) producto?: string;
+  @IsOptional() @IsString() @Length(0, 80) marca?: string;
+  @IsOptional() @IsString() @Length(0, 80) tamano?: string;
+  @IsOptional() @IsString() @Length(0, 80) categoria?: string;
+  @IsOptional() @IsString() @Length(0, 30) unidadBase?: string;
+  @IsOptional() @IsString() @Length(0, 40) presentacion?: string;
+  @IsOptional() @IsString() @Length(0, 20) unidades?: string;
+  @IsOptional() @IsString() @Length(0, 60) codigo?: string;
+  @IsOptional() @IsString() @Length(0, 20) precioPublico?: string;
+  @IsOptional() @IsString() @Length(0, 20) precioMenudeo?: string;
+  @IsOptional() @IsString() @Length(0, 20) precioMayoreo?: string;
+  @IsOptional() @IsString() @Length(0, 20) costo?: string;
+  @IsOptional() @IsString() @Length(0, 10) vencimiento?: string;
+  @IsOptional() @IsString() @Length(0, 20) existencia?: string;
+  @IsOptional() @IsString() @Length(0, 80) ubicacion?: string;
+}
+class ImportarDto {
+  /** false: solo valida y devuelve el reporte de errores por fila. */
+  @IsBoolean() confirmar: boolean;
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(5000) @ValidateNested({ each: true }) @Type(() => FilaImportarDto)
+  filas: FilaImportarDto[];
+}
+
 @Controller('productos')
 export class ProductosController {
   constructor(private readonly svc: ProductosService) {}
@@ -77,6 +103,10 @@ export class ProductosController {
   }
   @Get(':id') obtener(@Param('id', ParseIntPipe) id: number, @UsuarioActual() u: Usuario) {
     return this.svc.obtener(id, u.rol === 'admin');
+  }
+  /** Carga inicial desde el Excel (guardado como CSV): valida por fila y crea todo o nada. */
+  @SoloAdmin() @Post('importar') importar(@Body() d: ImportarDto, @UsuarioActual() u: Usuario) {
+    return this.svc.importar(d.filas, d.confirmar, u);
   }
   @SoloAdmin() @Post() crear(@Body() d: ProductoDto) {
     return this.svc.crear(d);

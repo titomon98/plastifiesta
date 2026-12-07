@@ -23,6 +23,9 @@ class DetalleCompraDto {
   @IsInt() @Min(1) cantidad: number;
   /** Obligatorio para el administrador; el encargado no lo envía (se toma el último costo registrado). */
   @IsOptional() @IsNumberString() costoUnitario?: string;
+  /** Obligatoria si el producto tiene fecha de vencimiento. */
+  @IsOptional() @IsDateString({ strict: true }) @Length(10, 10) vencimiento?: string;
+  @IsOptional() @IsString() @Length(0, 40) lote?: string;
 }
 class CompraDto {
   @IsOptional() @IsUUID() clave?: string;

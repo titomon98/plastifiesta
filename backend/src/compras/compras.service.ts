@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { codigoError } from '../common/bd.js';
 import { aCentavos, aQuetzales } from '../common/dinero.js';
-import { moverExistencia } from '../inventario/mover-existencia.js';
+import { moverExistencia, revertirMovimientos } from '../inventario/mover-existencia.js';
 import { cargarPresentaciones } from '../productos/cargar-presentaciones.js';
 import { Producto } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
@@ -15,7 +15,8 @@ export interface NuevaCompra {
   ubicacionId: number;
   numeroDocumento?: string;
   descripcion?: string;
-  detalles: { presentacionId: number; cantidad: number; costoUnitario?: string }[];
+  /** vencimiento (y lote, opcional) solo en productos con fecha de vencimiento. */
+  detalles: { presentacionId: number; cantidad: number; costoUnitario?: string; vencimiento?: string; lote?: string }[];
 }
 
 export interface FiltroFechas {
@@ -75,8 +76,11 @@ export class ComprasService {
         const presentacion = await cargarPresentaciones(m, d.detalles.map((x) => x.presentacionId));
         const lineas = d.detalles.map((x) => {
           const pr = presentacion(x.presentacionId);
+          if (pr.producto.tieneVencimiento && !x.vencimiento)
+            throw new BadRequestException(`${pr.producto.nombre}: falta la fecha de vencimiento`);
           const costo = conCosto ? aCentavos(x.costoUnitario!) : Math.round(Number(pr.producto.costo) * pr.unidades * 100);
-          return { ...x, productoId: pr.productoId, unidades: pr.unidades * x.cantidad, costo, porUnidad: pr.unidades, sub: costo * x.cantidad };
+          const conFecha = pr.producto.tieneVencimiento;
+          return { ...x, vencimiento: conFecha ? x.vencimiento : undefined, lote: conFecha ? x.lote : undefined, productoId: pr.productoId, unidades: pr.unidades * x.cantidad, costo, porUnidad: pr.unidades, sub: costo * x.cantidad };
         });
         const { identifiers } = await m.insert(Compra, {
           clave: d.clave ?? null,
@@ -95,6 +99,8 @@ export class ComprasService {
             presentacionId: l.presentacionId,
             cantidad: l.cantidad,
             unidades: l.unidades,
+            vencimiento: l.vencimiento ?? null,
+            lote: l.lote?.trim() || null,
             costoUnitario: aQuetzales(l.costo),
             subtotal: aQuetzales(l.sub),
           });
@@ -107,6 +113,7 @@ export class ComprasService {
             tipo: 'compra',
             usuarioId: u.id,
             referencia: `compra:${compraId}`,
+            lote: l.vencimiento ? { vencimiento: l.vencimiento, codigo: l.lote } : undefined,
           });
         }
         return compraId;
@@ -127,17 +134,8 @@ export class ComprasService {
     await this.ds.transaction(async (m) => {
       const r = await m.update(Compra, { id, estado: 'activa' }, { estado: 'anulada' });
       if (!r.affected) throw new ConflictException('La compra no existe o ya estaba anulada');
-      const compra = await m.findOneOrFail(Compra, { where: { id }, relations: { detalles: true } });
-      for (const det of compra.detalles) {
-        await moverExistencia(m, {
-          productoId: det.productoId,
-          ubicacionId: compra.ubicacionId,
-          cantidad: -det.unidades,
-          tipo: 'anulacion_compra',
-          usuarioId: u.id,
-          referencia: `compra:${id}`,
-        });
-      }
+      // Sale de los mismos lotes en que entró; falla si ya se vendió esa mercadería.
+      await revertirMovimientos(m, `compra:${id}`, 'compra', 'anulacion_compra', u.id);
     });
     return this.obtener(id, u);
   }

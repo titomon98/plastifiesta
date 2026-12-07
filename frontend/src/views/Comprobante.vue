@@ -45,6 +45,7 @@ onMounted(async () => {
       </table>
       <hr />
       <div class="d-flex justify-content-between font-weight-bold fs-5"><span>TOTAL</span><span>{{ q(v.total) }}</span></div>
+      <div v-if="v.metodoPago" class="small">Pago en {{ v.metodoPago }}<span v-if="v.referenciaPago"> · Ref. {{ v.referenciaPago }}</span></div>
       <div v-if="v.tipoPago === 'credito'" class="small mt-2">
         <div class="font-weight-bold">VENTA AL CRÉDITO</div>
         <div>Fecha acordada de pago: {{ dmy(v.fechaPago) }}</div>

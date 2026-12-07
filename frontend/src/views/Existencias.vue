@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { api, avisos, esAdmin } from '../api.js'
+import { api, avisos, esAdmin, esEncargado } from '../api.js'
 import BuscadorProducto from '../components/BuscadorProducto.vue'
+import LotesModal from '../components/LotesModal.vue'
 import Modal from '../components/Modal.vue'
 import Paginacion from '../components/Paginacion.vue'
 import { desglose, nombrePresentacion, nombreProducto } from '../formato.js'
@@ -11,6 +12,7 @@ const ubicaciones = ref([])
 const filtro = reactive({ ubicacionId: '', q: useRoute().query.q ?? '', page: 1, limit: 30 })
 const lista = ref({ data: [], total: 0 })
 const ajuste = ref(null)
+const lotesDe = ref(null) // fila de existencia cuyos lotes se están viendo
 
 async function cargar() {
   try {
@@ -100,7 +102,7 @@ onMounted(async () => {
       </form>
       <div class="table-responsive">
         <table v-tarjetas class="table table-hover c_table theme-color align-middle">
-          <thead><tr><th>Producto</th><th>Ubicación</th><th>Existencia</th><th v-if="esAdmin()" /></tr></thead>
+          <thead><tr><th>Producto</th><th>Ubicación</th><th>Existencia</th><th v-if="esEncargado()" /></tr></thead>
           <tbody>
             <tr v-for="e in lista.data" :key="e.id">
               <td>{{ nombreProducto(e.producto) }}</td>
@@ -109,8 +111,11 @@ onMounted(async () => {
                 <b>{{ desglose(e.cantidad, e.producto.presentaciones, e.producto.unidadBase) }}</b>
                 <small class="d-block text-muted">{{ e.cantidad.toLocaleString('es-GT') }} {{ e.producto.unidadBase }}</small>
               </td>
-              <td v-if="esAdmin()" class="text-right">
-                <button class="btn btn-sm btn-warning" title="Ajustar" @click="abrirAjuste(e)"><i class="zmdi zmdi-edit" /></button>
+              <td v-if="esEncargado()" class="text-right text-nowrap">
+                <button v-if="e.producto.tieneVencimiento" class="btn btn-sm btn-outline-primary" title="Lotes y vencimientos" @click="lotesDe = e">
+                  <i class="zmdi zmdi-calendar" />
+                </button>
+                <button v-if="esAdmin()" class="btn btn-sm btn-warning ml-1" title="Ajustar" @click="abrirAjuste(e)"><i class="zmdi zmdi-edit" /></button>
               </td>
             </tr>
             <tr v-if="!lista.data.length"><td colspan="4" class="text-center text-muted py-4">Sin existencias registradas</td></tr>
@@ -120,6 +125,8 @@ onMounted(async () => {
       <Paginacion :total="lista.total" :page="filtro.page" :limit="filtro.limit" @cambiar="(p) => ((filtro.page = p), cargar())" />
     </div>
   </div>
+
+  <LotesModal v-if="lotesDe" :producto="lotesDe.producto" :ubicacion="lotesDe.ubicacion" @cerrar="lotesDe = null" />
 
   <Modal v-if="ajuste" titulo="Conteo físico / ajuste" @cerrar="ajuste = null">
     <form id="form-ajuste" class="row g-3" @submit.prevent="guardarAjuste">

@@ -25,6 +25,9 @@ const DIAS_CREDITO = 15
 const tipoPago = ref('contado')
 const fechaPago = ref(enDias(DIAS_CREDITO))
 const cuenta = ref(null) // crédito del cliente elegido: lo que debe y su límite
+const caja = ref(undefined) // caja abierta del usuario (null = no tiene: no puede cobrar)
+const metodoPago = ref('efectivo')
+const referenciaPago = ref('')
 
 const ubicaciones = ref([])
 const clientes = ref([])
@@ -44,7 +47,11 @@ const buscador = ref(null)
 
 onMounted(async () => {
   try {
-    ;[ubicaciones.value, clientes.value] = await Promise.all([api('/ubicaciones/select'), api('/clientes/select')])
+    ;[ubicaciones.value, clientes.value, caja.value] = await Promise.all([
+      api('/ubicaciones/select'),
+      api('/clientes/select'),
+      props.cotizar ? null : api('/caja/actual'),
+    ])
     if (!ubicaciones.value.some((u) => u.id === ubicacionId.value)) ubicacionId.value = ubicaciones.value[0]?.id ?? null
     if (!props.cotizar && route.query.cotizacion) await cargarCotizacion(Number(route.query.cotizacion))
   } catch (e) {
@@ -163,7 +170,7 @@ async function cobrar() {
   if (lineas.value.some(muyBajo)) return avisos.error('Hay precios por debajo del precio mayorista')
   if (credito.value && !clienteId.value) return avisos.error('Para vender al crédito elija un cliente registrado')
   if (credito.value && disponible.value != null && total.value > disponible.value) return avisos.error('La venta pasa del límite de crédito del cliente')
-  if (!credito.value && efectivo.value !== '' && vuelto.value < 0) return avisos.error('El efectivo recibido no cubre el total')
+  if (!credito.value && metodoPago.value === 'efectivo' && efectivo.value !== '' && vuelto.value < 0) return avisos.error('El efectivo recibido no cubre el total')
   enviando.value = true
   try {
     const venta = await api('/ventas', {
@@ -176,11 +183,14 @@ async function cobrar() {
         cotizacionId: cotizacionId.value ?? undefined,
         tipoPago: tipoPago.value,
         fechaPago: credito.value ? fechaPago.value : undefined,
+        metodoPago: credito.value ? undefined : metodoPago.value,
+        referenciaPago: !credito.value && metodoPago.value === 'transferencia' ? referenciaPago.value || undefined : undefined,
         detalles: detalles(),
       },
     })
     const pie = credito.value
       ? `<br>Al crédito: paga el <b>${fechaPago.value.split('-').reverse().join('/')}</b>`
+      : metodoPago.value === 'transferencia' ? '<br>Pagó por transferencia'
       : efectivo.value !== '' ? `<br>Vuelto <b class="fs-3">${q(deCentavos(vuelto.value))}</b>` : ''
     const r = await avisos.fire({
       icon: 'success',
@@ -196,6 +206,8 @@ async function cobrar() {
     efectivo.value = ''
     clienteId.value = ''
     tipoPago.value = 'contado'
+    metodoPago.value = 'efectivo'
+    referenciaPago.value = ''
     fechaPago.value = enDias(DIAS_CREDITO)
     clave.value = uuid()
     if (cotizacionId.value) {
@@ -330,6 +342,9 @@ async function cobrar() {
               <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-file-text mr-2" />Guardar cotización
             </button>
           </template>
+          <div v-else-if="caja === null" class="alert alert-warning">
+            Su caja está cerrada. <RouterLink to="/caja" class="font-weight-bold">Abra su caja</RouterLink> para poder cobrar.
+          </div>
           <template v-else>
           <div class="btn-group w-100 mb-3" role="group" aria-label="Forma de pago">
             <button type="button" class="btn" :class="!credito ? 'btn-primary' : 'btn-outline-primary'" @click="tipoPago = 'contado'">Contado</button>
@@ -352,6 +367,15 @@ async function cobrar() {
             </button>
           </template>
           <template v-else>
+          <div class="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Cómo paga">
+            <button type="button" class="btn" :class="metodoPago === 'efectivo' ? 'btn-success' : 'btn-outline-success'" @click="metodoPago = 'efectivo'">Efectivo</button>
+            <button type="button" class="btn" :class="metodoPago === 'transferencia' ? 'btn-success' : 'btn-outline-success'" @click="metodoPago = 'transferencia'">Transferencia</button>
+          </div>
+          <template v-if="metodoPago === 'transferencia'">
+            <label class="form-label" for="referencia-pago">No. de transferencia o boleta</label>
+            <input id="referencia-pago" v-model.trim="referenciaPago" class="form-control mb-3" maxlength="60" />
+          </template>
+          <template v-else>
           <label class="form-label" for="efectivo">Efectivo recibido</label>
           <div class="input-group input-group-lg mb-2">
             <div class="input-group-prepend"><span class="input-group-text">Q</span></div>
@@ -360,6 +384,7 @@ async function cobrar() {
           <div v-if="efectivo !== ''" class="fs-4 mb-3" :class="vuelto < 0 ? 'text-danger' : 'text-success'">
             {{ vuelto < 0 ? 'Falta' : 'Vuelto' }}: <b>{{ q(deCentavos(Math.abs(vuelto))) }}</b>
           </div>
+          </template>
           <button class="btn btn-success btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId || lineas.some(muyBajo)" @click="cobrar">
             <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-money mr-2" />Cobrar
           </button>

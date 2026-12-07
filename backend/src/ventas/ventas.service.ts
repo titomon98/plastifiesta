@@ -4,9 +4,11 @@ import { DataSource, EntityManager } from 'typeorm';
 import { Cliente } from '../catalogos/catalogos.entities.js';
 import { codigoError } from '../common/bd.js';
 import { aCentavos, aQuetzales, hoyGT } from '../common/dinero.js';
-import { moverExistencia } from '../inventario/mover-existencia.js';
+import { moverExistencia, revertirMovimientos } from '../inventario/mover-existencia.js';
 import { cargarPresentaciones } from '../productos/cargar-presentaciones.js';
 import { TipoPrecio } from '../productos/producto.entity.js';
+import { cajaAbierta } from '../caja/caja.service.js';
+import { Devolucion } from '../devoluciones/devolucion.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { precioLinea } from './precio.js';
 import { Abono, Cotizacion, DetalleVenta, Venta } from './ventas.entities.js';
@@ -20,6 +22,9 @@ export interface NuevaVenta {
   /** Cotización que se convierte en esta venta (una sola vez). */
   cotizacionId?: number;
   tipoPago?: 'contado' | 'credito';
+  /** Contado: efectivo (por defecto) o transferencia. */
+  metodoPago?: 'efectivo' | 'transferencia';
+  referenciaPago?: string;
   /** Crédito: fecha acordada de pago (aaaa-mm-dd). */
   fechaPago?: string;
   detalles: { presentacionId: number; cantidad: number; tipoPrecio: TipoPrecio; precioUnitario?: number }[];
@@ -96,6 +101,7 @@ export class VentasService {
         if (d.clienteId && !d.nit) nit = (await m.findOneByOrFail(Cliente, { id: d.clienteId })).nit;
         const total = lineas.reduce((a, l) => a + l.sub, 0);
         const credito = d.tipoPago === 'credito';
+        const caja = await cajaAbierta(m, u, 'vender');
         if (credito) await this.validarCredito(m, d, total);
 
         const { identifiers } = await m.insert(Venta, {
@@ -110,6 +116,9 @@ export class VentasService {
           tipoPago: credito ? 'credito' : 'contado',
           fechaPago: credito ? d.fechaPago : null,
           saldo: aQuetzales(credito ? total : 0),
+          cajaId: caja.id,
+          metodoPago: credito ? null : (d.metodoPago ?? 'efectivo'),
+          referenciaPago: credito ? null : d.referenciaPago?.trim() || null,
         });
         const ventaId: number = identifiers[0].id;
         if (d.cotizacionId) {
@@ -186,17 +195,10 @@ export class VentasService {
       if (!r.affected) throw new ConflictException('La venta no existe o ya estaba anulada');
       if (await m.existsBy(Abono, { ventaId: id, estado: 'activo' }))
         throw new ConflictException('La venta tiene abonos: anule primero los abonos');
-      const venta = await m.findOneOrFail(Venta, { where: { id }, relations: { detalles: true } });
-      for (const det of venta.detalles) {
-        await moverExistencia(m, {
-          productoId: det.productoId,
-          ubicacionId: venta.ubicacionId,
-          cantidad: det.unidades,
-          tipo: 'anulacion_venta',
-          usuarioId: u.id,
-          referencia: `venta:${id}`,
-        });
-      }
+      if (await m.existsBy(Devolucion, { ventaId: id }))
+        throw new ConflictException('La venta tiene devoluciones: ya no se puede anular');
+      // Cada parte regresa al lote de donde salió.
+      await revertirMovimientos(m, `venta:${id}`, 'venta', 'anulacion_venta', u.id);
     });
     return this.obtener(id, u);
   }

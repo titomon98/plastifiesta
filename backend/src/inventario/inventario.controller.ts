@@ -9,6 +9,7 @@ import { Producto } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { CreditosService } from '../ventas/creditos.service.js';
 import { Existencia, Movimiento } from './inventario.entities.js';
+import { LotesService } from './lotes.service.js';
 import { moverExistencia } from './mover-existencia.js';
 
 class ExistenciasQuery extends ListaQuery {
@@ -31,6 +32,7 @@ export class InventarioController {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly creditos: CreditosService,
+    private readonly lotes: LotesService,
   ) {}
 
   /** Existencias por producto y ubicación (sin costos: lo ven ambos roles). */
@@ -49,7 +51,12 @@ export class InventarioController {
       .addOrderBy('u.nombre')
       .addOrderBy('pr.unidades');
     if (q.ubicacionId) qb.andWhere('e.ubicacionId = :u', { u: q.ubicacionId });
-    if (q.q) qb.andWhere('(p.nombre LIKE :q OR p.codigo = :c OR m.nombre LIKE :q)', { q: `%${q.q}%`, c: q.q });
+    if (q.q)
+      qb.andWhere(
+        `(p.nombre LIKE :q OR m.nombre LIKE :q OR t.nombre LIKE :q
+          OR EXISTS (SELECT 1 FROM presentaciones x WHERE x.producto_id = p.id AND x.codigo = :c))`,
+        { q: `%${q.q}%`, c: q.q },
+      );
     const { skip, take } = paginar(q);
     const [data, total] = await qb.skip(skip).take(take).getManyAndCount();
     return { data, total, page: q.page, limit: q.limit };
@@ -58,8 +65,8 @@ export class InventarioController {
   /**
    * Campana de alertas (ambos roles; sin costos). Poca existencia: ubicaciones donde un producto tiene
    * menos que su mínimo. Créditos vencidos: fecha acordada pasada y saldo pendiente.
+   * Vencimientos: lotes con existencia que vencen dentro de los días de aviso (o ya vencieron).
    * Se calcula al momento, no se guardan notificaciones.
-   * ponytail: vencimientos llegan con el módulo de lotes.
    */
   @Get('alertas')
   async alertas() {
@@ -75,7 +82,8 @@ export class InventarioController {
       .orderBy('e.cantidad / p.existenciaMinima')
       .addOrderBy('pr.unidades')
       .getMany();
-    return { pocaExistencia, vencimientos: [], creditosVencidos: await this.creditos.vencidas() };
+    const [vencimientos, creditosVencidos] = await Promise.all([this.lotes.vencimientos('aviso'), this.creditos.vencidas()]);
+    return { pocaExistencia, vencimientos, creditosVencidos };
   }
 
   /** Conteo físico: registra un movimiento "ajuste" por la diferencia. Nunca se edita la cantidad a mano. */

@@ -36,6 +36,9 @@ export class DetalleCompra {
   @Column({ type: 'int' }) cantidad: number;
   /** Lo que entró en unidad base (2 fardos de 5,000 = 10,000). */
   @Column({ type: 'int' }) unidades: number;
+  /** Solo productos con vencimiento: fecha y número de lote con que entró (utc: ver Lote.vencimiento). */
+  @Column({ type: 'date', utc: true, nullable: true }) vencimiento: string | null;
+  @Column({ type: 'varchar', length: 40, nullable: true }) lote: string | null;
   /** Costo de una presentación (de un fardo). */
   @Column({ type: 'decimal', precision: 12, scale: 2 }) costoUnitario: string;
   @Column({ type: 'decimal', precision: 12, scale: 2 }) subtotal: string;

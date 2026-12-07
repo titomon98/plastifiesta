@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { Cliente } from '../catalogos/catalogos.entities.js';
 import { codigoError } from '../common/bd.js';
 import { aCentavos, aQuetzales, hoyGT } from '../common/dinero.js';
+import { cajaAbierta } from '../caja/caja.service.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { Abono, Venta } from './ventas.entities.js';
 
@@ -74,6 +75,7 @@ export class CreditosService {
     }
     try {
       const id = await this.ds.transaction(async (m) => {
+        const caja = await cajaAbierta(m, u, 'recibir abonos');
         const v = await m.findOne(Venta, { where: { id: d.ventaId }, lock: { mode: 'pessimistic_write' } });
         if (!v || v.tipoPago !== 'credito' || v.estado !== 'activa') throw new NotFoundException('Venta al crédito no encontrada o anulada');
         const saldo = aCentavos(v.saldo);
@@ -92,6 +94,7 @@ export class CreditosService {
           referencia: d.referencia?.trim() || null,
           saldoAnterior: aQuetzales(saldo),
           saldoNuevo: nuevo,
+          cajaId: caja.id,
         });
         return identifiers[0].id as number;
       });

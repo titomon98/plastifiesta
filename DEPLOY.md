@@ -138,4 +138,5 @@ Revisar el archivo generado, reiniciar el backend local (aplica la migración) y
 
 - Logs: `pm2 logs plastifiesta-api`. Estado: `pm2 status`.
 - Memoria: `free -h`. MySQL: `systemctl status mysql`.
+- Hora de MySQL: tiene que ser UTC, porque el backend lee las fechas como UTC (si no, las ventas salen con 6 horas de diferencia). Revisar con `mysql -e 'SELECT @@global.time_zone, @@system_time_zone'`: debe decir `+00:00` o `UTC`. Si no, copiar de nuevo `deploy/mysql-bajo-consumo.cnf` (ya trae `default-time-zone = '+00:00'`) y `systemctl restart mysql`.
 - Restaurar un respaldo: `gunzip -c /root/plastifiesta/respaldos/ARCHIVO.sql.gz | mysql plastifiesta`.

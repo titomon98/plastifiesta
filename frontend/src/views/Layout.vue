@@ -3,7 +3,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, cerrarSesion, esAdmin, esEncargado, sesion } from '../api.js'
-import { desglose, dmy, nombreProducto, q } from '../formato.js'
+import { desglose, dmy, estadoLote, nombreProducto, q } from '../formato.js'
 import logo from '../assets/logo.png'
 
 const route = useRoute()
@@ -12,14 +12,19 @@ const route = useRoute()
 const MENU = [
   { grupo: 'Ventas', icono: 'zmdi-shopping-cart', items: [
     { to: '/venta', texto: 'Nueva venta' },
+    { to: '/caja', texto: 'Caja' },
     { to: '/ventas', texto: 'Ventas' },
     { to: '/cotizaciones', texto: 'Cotizaciones' },
     { to: '/creditos', texto: 'Cuentas por cobrar' },
+    { to: '/devoluciones', texto: 'Devoluciones', encargado: true },
     { to: '/clientes', texto: 'Clientes' },
   ] },
   { grupo: 'Inventario', icono: 'zmdi-dropbox', items: [
     { to: '/productos', texto: 'Productos' },
     { to: '/existencias', texto: 'Existencias' },
+    { to: '/vencimientos', texto: 'Vencimientos', encargado: true },
+    { to: '/bajas', texto: 'Bajas y dev. a proveedor', encargado: true },
+    { to: '/importar', texto: 'Importar desde Excel', admin: true },
     { to: '/etiquetas', texto: 'Etiquetas', admin: true },
     { to: '/traslados', texto: 'Traslados', admin: true },
     { to: '/categorias', texto: 'Categorías', admin: true },
@@ -31,6 +36,7 @@ const MENU = [
     { to: '/compras', texto: 'Compras / ingreso', encargado: true },
     { to: '/proveedores', texto: 'Proveedores', admin: true },
   ] },
+  { grupo: 'Reportes', icono: 'zmdi-chart', admin: true, items: [{ to: '/reportes', texto: 'Ventas y ganancias' }] },
   { grupo: 'Administración', icono: 'zmdi-accounts-alt', admin: true, items: [{ to: '/usuarios', texto: 'Usuarios' }] },
 ]
 // admin: solo administrador. encargado: administrador o encargado. Sin marca: todos.
@@ -141,6 +147,15 @@ const alternarMenu = () => (celular.value ? (abierto.value = !abierto.value) : (
                       Quedan {{ desglose(e.cantidad, e.producto.presentaciones, e.producto.unidadBase) }} en {{ e.ubicacion.nombre }}
                       (mínimo {{ desglose(e.producto.existenciaMinima, e.producto.presentaciones, e.producto.unidadBase) }})
                     </p>
+                  </div>
+                </RouterLink>
+              </li>
+              <li v-for="l in alertas.vencimientos" :key="`v${l.id}`">
+                <RouterLink :to="esEncargado() ? '/vencimientos' : { path: '/existencias', query: { q: l.producto.nombre } }" @click="verAlertas = false">
+                  <div class="icon-circle" :class="{ vencido: estadoLote(l.vencimiento).clase === 'badge-danger' }"><i class="zmdi zmdi-calendar-alert" /></div>
+                  <div class="menu-info">
+                    <h4>{{ nombreProducto(l.producto) }} · {{ estadoLote(l.vencimiento).texto }}</h4>
+                    <p>Quedan {{ desglose(l.cantidad, l.producto.presentaciones, l.producto.unidadBase) }} en {{ l.ubicacion.nombre }} (vence {{ dmy(l.vencimiento) }})</p>
                   </div>
                 </RouterLink>
               </li>

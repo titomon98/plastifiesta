@@ -29,6 +29,7 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Proveedores y compras con **costo de compra**.
 - Entradas, salidas y **traslados entre ubicaciones**; existencias **por ubicación**.
 - **Equivalencias de unidades en varios niveles**, configuradas una sola vez por producto (ver reglas de inventario).
+- Hecho (07/12/2026): **importador** en Productos → Importar desde Excel (solo administrador). El Excel se guarda como CSV (sin dependencias nuevas): una fila por presentación, plantilla descargable, primero valida y reporta errores por fila y luego importa todo o nada. Crea marcas, tamaños y categorías que falten; el costo de la fila se divide entre las unidades de la presentación; la existencia entra como ajuste "Inventario inicial (importación)".
 
 ### 2. Cotizaciones
 - Crear, guardar, imprimir y **compartir por WhatsApp** (enlace `wa.me` con el mensaje o PDF listo; **no** usar la API de WhatsApp).
@@ -39,16 +40,19 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Escanear el código de barras de **cada presentación** o buscar por nombre.
 - Registrar fecha, vendedor, caja, cantidad y precio. Calcular el total y el **vuelto** al ingresar el efectivo recibido.
 - Precios: ver "Reglas de precios".
+- Hecho: venta al contado en **efectivo o transferencia** (con referencia); el comprobante muestra cómo se pagó.
 
 ### 4. Caja y cierre diario
 - Apertura con **fondo inicial** y registro de quién atiende la caja.
 - Cobros en **efectivo** y por **transferencia**.
 - Al cierre: comparar **efectivo esperado vs. efectivo contado** y mostrar **faltante o sobrante**.
+- Hecho (07/12/2026): **una caja por usuario**; sin caja abierta no se vende ni se reciben abonos. Efectivo esperado = fondo + ventas en efectivo + abonos en efectivo − devoluciones pagadas en efectivo. El cierre guarda los totales del turno; el administrador ve el historial de todas las cajas y cada quien el suyo.
 
 ### 5. Devoluciones y pérdidas
 - **Devolución de cliente:** si la mercadería está en buen estado, regresa al inventario disponible.
 - **Devolución a proveedor:** se descuenta del inventario.
 - **Baja manual** (dañado o vencido): fecha, responsable, motivo y lote cuando corresponda. Al confirmarla descuenta la cantidad **una sola vez** (idempotente) y registra la **pérdida al costo de compra**.
+- Hecho (07/12/2026): **Devoluciones** (administrador y encargado) desde la venta: por línea, en buen estado (regresa al mismo lote) o dañado (no regresa y cuenta como descarte al costo). En crédito primero rebaja el saldo; lo demás se reembolsa en efectivo o transferencia desde la caja de quien la registra. Una venta con devoluciones ya no se anula. La **devolución a proveedor** y las bajas van en **Bajas y dev. a proveedor** (motivo vencido, dañado o proveedor); el encargado las registra pero no ve el valor.
 
 ### 6. Ventas al crédito y cuentas por cobrar
 - Por cliente: monto de la venta, fecha acordada de pago, abonos con fecha y **saldo pendiente**.
@@ -56,6 +60,7 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Hecho (07/12/2026): selector **Contado / Crédito** en la venta; el crédito exige cliente registrado y fecha acordada (**15 días** por defecto). El cliente guarda los **datos del fiador** (nombre, teléfono, DPI) y un **límite de crédito opcional** que solo pone el administrador; si la venta lo pasa, se rechaza. Todos los roles venden al crédito y reciben abonos (efectivo o transferencia con referencia); solo el administrador anula abonos. Una venta con abonos activos no se anula. Pantalla **Cuentas por cobrar** con estado de cuenta por cliente; los créditos vencidos salen en la campana.
 
 ### 7. Alertas de vencimiento
+- Hecho (07/12/2026): la compra pide **fecha de vencimiento y lote** en productos con vencimiento; los traslados conservan las fechas. La existencia anterior al sistema queda "sin fecha" y se **reparte en lotes** desde Existencias. Las salidas automáticas usan primero lo sin fecha y luego lo que vence antes (FEFO); anular regresa al mismo lote. Lo vencido **se puede vender** (el aviso es informativo). Pantalla **Vencimientos** (administrador y encargado) y aviso en la campana; los días de aviso (30 por defecto) los cambia el administrador.
 - Solo para productos con vencimiento. Al recibirlos se registra **lote, cantidad, ubicación y fecha de vencimiento**.
 - Aviso informativo con **un mes de anticipación** (valor inicial, configurable): qué producto revisar, **en qué ubicación** está y **cuántas unidades quedan**.
 - El encargado registra la baja cuando retira físicamente el producto (flujo de baja manual).
@@ -65,11 +70,12 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Ventas del día o de un período y productos más vendidos.
 - **Ganancia bruta** por producto y por tipo de precio (unidad, menudeo o mayoreo).
 - Reporte de unidades descartadas por daño o vencimiento y su valor **al costo de compra**.
+- Hecho (07/12/2026): pantalla **Reportes** (solo administrador, también en la API) por período: vendido, costo y ganancia bruta (descontando devoluciones), ventas por día, productos más vendidos, ganancia por tipo de precio, cobros por método y descartes al costo. Se imprime.
 
 ### Usuarios y carga inicial
 - Tres roles (el tercero lo pidió Danny el 07/12/2026):
   - **administrador:** acceso completo; es Danny.
-  - **encargado:** lo mismo que el vendedor, más **ingreso de mercadería** (compras) **sin costos**: registra proveedor, ubicación y cantidades; la compra toma el último costo del producto y no lo cambia. No anula compras, no edita productos ni precios y no ve proveedores fuera del formulario de compra. También vende al crédito y recibe abonos; cuando exista, consulta de vencimientos.
+  - **encargado:** lo mismo que el vendedor, más **ingreso de mercadería** (compras) **sin costos**: registra proveedor, ubicación y cantidades; la compra toma el último costo del producto y no lo cambia. No anula compras, no edita productos ni precios y no ve proveedores fuera del formulario de compra. También vende al crédito y recibe abonos, registra devoluciones de clientes, bajas y devoluciones a proveedor (sin ver su valor), consulta vencimientos y reparte la existencia sin fecha en lotes.
   - **vendedor/cajero:** ventas, cotizaciones y su caja.
 - Ver reglas de privacidad.
 - **Carga inicial de productos desde un Excel** que enviará el cliente (importador con validación y reporte de errores por fila).
@@ -136,13 +142,13 @@ Si algo no está en este archivo, **preguntar al desarrollador** en lugar de sup
 ## Orden de trabajo sugerido
 
 1. Base: copiar/adaptar el sistema de la agrodistribuidora, identidad visual de Plastifiesta, roles y login.
-2. Productos con presentaciones y equivalencias, importador de Excel, bodega, ubicaciones y compras.
-3. Ventas con escáner y precios, caja y cierre diario.
-4. Reportes de ventas y ganancias; devoluciones y bajas.
+2. Productos con presentaciones y equivalencias, importador de Excel, bodega, ubicaciones y compras (hecho).
+3. Ventas con escáner y precios, caja y cierre diario (hecho).
+4. Reportes de ventas y ganancias; devoluciones y bajas (hecho 07/12/2026).
 5. Cuentas por cobrar con recibos (hecho 07/12/2026).
-6. Lotes con alertas de vencimiento.
+6. Lotes con alertas de vencimiento (hecho 07/12/2026).
 7. Cotizaciones con envío por WhatsApp (hecho 07/12/2026).
-8. Pruebas con datos reales del Excel del cliente, respaldo y despliegue.
+8. Pruebas con datos reales del Excel del cliente, respaldo (diario, `deploy/respaldo.sh`) y despliegue.
 
 ## Forma de trabajo
 
@@ -154,7 +160,6 @@ Si algo no está en este archivo, **preguntar al desarrollador** en lugar de sup
 ## Pendientes por confirmar
 
 - Si los precios por cantidad se **sugerirán** automáticamente (umbrales por producto) o solo se muestran como referencia.
-- Si el efectivo esperado del cierre debe **incluir los abonos** cobrados en efectivo (por defecto, sí).
 - Si hará falta vender por "medio fardo" u otras presentaciones intermedias.
 - Cuántas ubicaciones tiene la bodega y su nombre.
 - Número aproximado de productos del catálogo (Danny lo preguntó y falta definir).

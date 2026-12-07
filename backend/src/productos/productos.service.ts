@@ -3,7 +3,9 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { ListaQuery, paginar } from '../common/bd.js';
 import { eanInterno } from '../common/ean.js';
+import { FilaImportar, importarProductos } from './importar.js';
 import { Presentacion, Producto } from './producto.entity.js';
+import { Usuario } from '../usuarios/usuario.entity.js';
 import type { DatosProducto } from './productos.controller.js';
 
 @Injectable()
@@ -71,6 +73,11 @@ export class ProductosService {
       const codigo = eanInterno();
       if (!(await this.ds.getRepository(Presentacion).existsBy({ codigo }))) return { codigo };
     }
+  }
+
+  /** Solo validar corre fuera de transacción; importar, en una sola (todo o nada). */
+  importar(filas: FilaImportar[], confirmar: boolean, u: Usuario) {
+    return confirmar ? this.ds.transaction((m) => importarProductos(m, filas, true, u)) : importarProductos(this.ds.manager, filas, false, u);
   }
 
   async obtener(id: number, conCosto: boolean, m?: EntityManager) {

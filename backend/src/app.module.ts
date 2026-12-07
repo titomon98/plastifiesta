@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module.js';
+import { CajaModule } from './caja/caja.module.js';
 import { CatalogosModule } from './catalogos/catalogos.module.js';
 import { ComprasModule } from './compras/compras.module.js';
 import { opcionesBd } from './data-source.js';
+import { DevolucionesModule } from './devoluciones/devoluciones.module.js';
+import { ReportesController } from './reportes/reportes.controller.js';
 import { DashboardController } from './dashboard/dashboard.controller.js';
 import { InventarioModule } from './inventario/inventario.module.js';
 import { ProductosModule } from './productos/productos.module.js';
@@ -22,7 +25,9 @@ import { VentasModule } from './ventas/ventas.module.js';
     ComprasModule,
     VentasModule,
     TrasladosModule,
+    CajaModule,
+    DevolucionesModule,
   ],
-  controllers: [DashboardController],
+  controllers: [DashboardController, ReportesController],
 })
 export class AppModule {}

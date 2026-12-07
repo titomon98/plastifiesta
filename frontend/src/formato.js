@@ -53,3 +53,15 @@ export function desglose(unidades, presentaciones = [], unidadBase = 'unidad') {
   if (resto > 0 || !partes.length) partes.push(`${miles(resto)} ${unidadBase}`)
   return partes.join(' + ')
 }
+
+/** Días que faltan para una fecha aaaa-mm-dd (negativo = ya pasó). */
+export const diasPara = (iso) => Math.round((new Date(`${iso}T12:00:00`) - new Date(`${hoy()}T12:00:00`)) / 864e5)
+
+/** Etiqueta de un lote según su vencimiento y los días de aviso. */
+export const estadoLote = (vencimiento, diasAviso = 30) => {
+  const d = diasPara(vencimiento)
+  if (d < 0) return { texto: `venció hace ${-d} día${d === -1 ? '' : 's'}`, clase: 'badge-danger' }
+  if (d === 0) return { texto: 'vence hoy', clase: 'badge-danger' }
+  if (d <= diasAviso) return { texto: `vence en ${d} día${d === 1 ? '' : 's'}`, clase: 'badge-warning' }
+  return { texto: `faltan ${d} días`, clase: 'badge-success' }
+}

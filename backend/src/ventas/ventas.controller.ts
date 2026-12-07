@@ -36,6 +36,8 @@ class VentaDto {
   @IsOptional() @IsInt() cotizacionId?: number;
   @IsOptional() @IsIn(['contado', 'credito']) tipoPago?: 'contado' | 'credito';
   @IsOptional() @IsDateString({ strict: true }) @Length(10, 10) fechaPago?: string;
+  @IsOptional() @IsIn(['efectivo', 'transferencia']) metodoPago?: 'efectivo' | 'transferencia';
+  @IsOptional() @IsString() @Length(0, 60) referenciaPago?: string;
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => DetalleVentaDto)
   detalles: DetalleVentaDto[];
 }

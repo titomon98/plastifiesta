@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { api, avisos, esAdmin } from '../api.js'
+import { api, avisos, esAdmin, esEncargado } from '../api.js'
 import Modal from '../components/Modal.vue'
 import Paginacion from '../components/Paginacion.vue'
 import { dmy, fecha, hoy, nombrePresentacion, nombreProducto, q } from '../formato.js'
@@ -105,6 +105,7 @@ onMounted(cargar)
     </table>
     <template #pie>
       <button v-if="esAdmin() && detalle.estado === 'activa'" class="btn btn-outline-danger mr-auto" @click="anular(detalle)">Anular venta</button>
+      <RouterLink v-if="esEncargado() && detalle.estado === 'activa'" :to="{ path: '/devoluciones', query: { venta: detalle.id } }" class="btn btn-outline-warning">Devolución</RouterLink>
       <a class="btn btn-primary" :href="`/comprobante/${detalle.id}`" target="_blank"><i class="zmdi zmdi-print mr-1" />Imprimir</a>
     </template>
   </Modal>
