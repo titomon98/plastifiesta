@@ -83,6 +83,7 @@ export const catalogos = {
         inicial: 'vendedor',
         opciones: [
           { id: 'vendedor', nombre: 'Vendedor / cajero' },
+          { id: 'encargado', nombre: 'Encargado (vende e ingresa mercadería, sin costos)' },
           { id: 'admin', nombre: 'Administrador' },
         ],
       },
@@ -91,7 +92,7 @@ export const catalogos = {
     columnas: [
       { label: 'Nombre', valor: (r) => `${r.nombre} ${r.apellido}` },
       { label: 'Usuario', valor: (r) => r.usuario },
-      { label: 'Rol', valor: (r) => (r.rol === 'admin' ? 'Administrador' : 'Vendedor') },
+      { label: 'Rol', valor: (r) => ({ admin: 'Administrador', encargado: 'Encargado', vendedor: 'Vendedor' })[r.rol] },
     ],
   },
   productos: {

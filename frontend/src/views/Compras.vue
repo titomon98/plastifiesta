@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { api, avisos, uuid } from '../api.js'
+import { api, avisos, esAdmin, uuid } from '../api.js'
 import BuscadorProducto from '../components/BuscadorProducto.vue'
 import Modal from '../components/Modal.vue'
 import Paginacion from '../components/Paginacion.vue'
@@ -13,6 +13,8 @@ const ubicaciones = ref([])
 const nueva = ref(null)
 const detalle = ref(null)
 const guardando = ref(false)
+// El encargado registra el ingreso de mercadería sin ver ni escribir costos (el backend tampoco se los envía).
+const admin = esAdmin()
 
 async function cargar() {
   try {
@@ -30,6 +32,7 @@ async function abrirNueva() {
 async function agregar(p) {
   // p es una presentación: "2 fardos" a tanto el fardo. El sistema convierte a unidad base.
   if (nueva.value.lineas.some((l) => l.presentacion.id === p.id)) return
+  if (!admin) return nueva.value.lineas.push({ presentacion: p, cantidad: 1 })
   const conCosto = await api(`/productos/${p.productoId}`) // el costo solo llega al administrador
   nueva.value.lineas.push({ presentacion: p, cantidad: 1, costoUnitario: (Number(conCosto.costo) * p.unidades).toFixed(2) })
 }
@@ -49,7 +52,11 @@ async function guardar() {
         ubicacionId: n.ubicacionId,
         numeroDocumento: n.numeroDocumento || undefined,
         descripcion: n.descripcion || undefined,
-        detalles: n.lineas.map((l) => ({ presentacionId: l.presentacion.id, cantidad: l.cantidad, costoUnitario: Number(l.costoUnitario || 0).toFixed(2) })),
+        detalles: n.lineas.map((l) => ({
+          presentacionId: l.presentacion.id,
+          cantidad: l.cantidad,
+          costoUnitario: admin ? Number(l.costoUnitario || 0).toFixed(2) : undefined,
+        })),
       },
     })
     nueva.value = null
@@ -90,7 +97,7 @@ onMounted(cargar)
       </form>
       <div class="table-responsive">
         <table v-tarjetas class="table table-hover c_table theme-color align-middle">
-          <thead><tr><th>#</th><th>Fecha</th><th>Proveedor</th><th>Documento</th><th>Ubicación</th><th class="text-right">Total</th><th>Estado</th><th /></tr></thead>
+          <thead><tr><th>#</th><th>Fecha</th><th>Proveedor</th><th>Documento</th><th>Ubicación</th><th v-if="admin" class="text-right">Total</th><th>Estado</th><th /></tr></thead>
           <tbody>
             <tr v-for="c in lista.data" :key="c.id">
               <td>{{ c.id }}</td>
@@ -98,7 +105,7 @@ onMounted(cargar)
               <td>{{ c.proveedor.empresa }}</td>
               <td>{{ c.numeroDocumento }}</td>
               <td>{{ c.ubicacion.nombre }}</td>
-              <td class="text-right">{{ q(c.total) }}</td>
+              <td v-if="admin" class="text-right">{{ q(c.total) }}</td>
               <td><span class="badge" :class="c.estado === 'activa' ? 'badge-success' : 'badge-danger'">{{ c.estado }}</span></td>
               <td class="text-right"><button class="btn btn-sm btn-outline-primary" @click="ver(c.id)"><i class="zmdi zmdi-eye" /></button></td>
             </tr>
@@ -129,7 +136,7 @@ onMounted(cargar)
       <div class="col-12"><BuscadorProducto @elegir="agregar" /></div>
       <div class="col-12 table-responsive">
         <table v-tarjetas class="table align-middle">
-          <thead><tr><th>Producto</th><th style="width: 120px">Cantidad</th><th style="width: 170px">Costo c/u</th><th class="text-right">Subtotal</th><th /></tr></thead>
+          <thead><tr><th>Producto</th><th style="width: 120px">Cantidad</th><template v-if="admin"><th style="width: 170px">Costo c/u</th><th class="text-right">Subtotal</th></template><th /></tr></thead>
           <tbody>
             <tr v-for="(l, i) in nueva.lineas" :key="l.presentacion.id">
               <td>
@@ -137,18 +144,20 @@ onMounted(cargar)
                 <small class="d-block text-muted">= {{ (l.presentacion.unidades * (l.cantidad || 0)).toLocaleString('es-GT') }} {{ l.presentacion.producto.unidadBase }}</small>
               </td>
               <td><input v-model.number="l.cantidad" type="number" min="1" step="1" class="form-control" required /></td>
-              <td><div class="input-group"><div class="input-group-prepend"><span class="input-group-text">Q</span></div><input v-model="l.costoUnitario" type="number" min="0" step="0.01" class="form-control" required /></div></td>
-              <td class="text-right">{{ q(deCentavos(centavos(l.costoUnitario) * (l.cantidad || 0))) }}</td>
+              <template v-if="admin">
+                <td><div class="input-group"><div class="input-group-prepend"><span class="input-group-text">Q</span></div><input v-model="l.costoUnitario" type="number" min="0" step="0.01" class="form-control" required /></div></td>
+                <td class="text-right">{{ q(deCentavos(centavos(l.costoUnitario) * (l.cantidad || 0))) }}</td>
+              </template>
               <td><button type="button" class="btn btn-sm btn-outline-danger" @click="nueva.lineas.splice(i, 1)"><i class="zmdi zmdi-close" /></button></td>
             </tr>
           </tbody>
-          <tfoot><tr><th colspan="3" class="text-right">Total</th><th class="text-right">{{ q(deCentavos(totalNueva)) }}</th><th /></tr></tfoot>
+          <tfoot v-if="admin"><tr><th colspan="3" class="text-right">Total</th><th class="text-right">{{ q(deCentavos(totalNueva)) }}</th><th /></tr></tfoot>
         </table>
       </div>
     </form>
     <template #pie>
       <button class="btn btn-danger" @click="nueva = null">Cancelar</button>
-      <button class="btn btn-success" form="form-compra" :disabled="guardando">Registrar compra</button>
+      <button class="btn btn-success" form="form-compra" :disabled="guardando">{{ admin ? 'Registrar compra' : 'Registrar ingreso' }}</button>
     </template>
   </Modal>
 
@@ -158,17 +167,17 @@ onMounted(cargar)
       <span v-if="detalle.estado === 'anulada'" class="badge badge-danger ml-1">Anulada</span>
     </p>
     <table v-tarjetas class="table">
-      <thead><tr><th>Producto</th><th class="text-right">Cant.</th><th class="text-right">Costo</th><th class="text-right">Subtotal</th></tr></thead>
+      <thead><tr><th>Producto</th><th class="text-right">Cant.</th><template v-if="admin"><th class="text-right">Costo</th><th class="text-right">Subtotal</th></template></tr></thead>
       <tbody>
         <tr v-for="d in detalle.detalles" :key="d.id">
           <td>{{ nombreProducto(d.producto) }} · {{ nombrePresentacion(d.presentacion) }}</td><td class="text-right">{{ d.cantidad }}</td>
-          <td class="text-right">{{ q(d.costoUnitario) }}</td><td class="text-right">{{ q(d.subtotal) }}</td>
+          <template v-if="admin"><td class="text-right">{{ q(d.costoUnitario) }}</td><td class="text-right">{{ q(d.subtotal) }}</td></template>
         </tr>
       </tbody>
-      <tfoot><tr><th colspan="3" class="text-right">Total</th><th class="text-right">{{ q(detalle.total) }}</th></tr></tfoot>
+      <tfoot v-if="admin"><tr><th colspan="3" class="text-right">Total</th><th class="text-right">{{ q(detalle.total) }}</th></tr></tfoot>
     </table>
     <template #pie>
-      <button v-if="detalle.estado === 'activa'" class="btn btn-outline-danger" @click="anular(detalle)">Anular compra</button>
+      <button v-if="admin && detalle.estado === 'activa'" class="btn btn-outline-danger" @click="anular(detalle)">Anular compra</button>
     </template>
   </Modal>
 </template>

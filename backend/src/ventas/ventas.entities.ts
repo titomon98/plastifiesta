@@ -22,6 +22,8 @@ export class Venta {
   @Column({ type: 'varchar', length: 255, nullable: true }) observaciones: string | null;
   /** Llave de idempotencia: confirmar dos veces no duplica la venta ni el descuento de existencias. */
   @Column({ type: 'varchar', length: 36, nullable: true, unique: true }) clave: string | null;
+  /** Cotización de la que salió esta venta. */
+  @Column({ type: 'int', nullable: true }) cotizacionId: number | null;
   @OneToMany(() => DetalleVenta, (d) => d.venta) detalles: DetalleVenta[];
 }
 
@@ -46,5 +48,44 @@ export class DetalleVenta {
   @Column({ type: 'decimal', precision: 12, scale: 2 }) precioUnitario: string;
   /** Costo de una presentación al momento de vender, para la ganancia bruta. Solo administrador. */
   @Column({ type: 'decimal', precision: 16, scale: 6, select: false }) costoUnitario: string;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) subtotal: string;
+}
+
+/** Cotización: mismos precios que una venta, pero no toca inventario ni caja hasta convertirse en venta. */
+@Entity('cotizaciones')
+export class Cotizacion {
+  @PrimaryGeneratedColumn() id: number;
+  @CreateDateColumn() fecha: Date;
+  @Column() usuarioId: number;
+  @ManyToOne(() => Usuario) @JoinColumn() usuario: Usuario;
+  @Column({ type: 'int', nullable: true }) clienteId: number | null;
+  @ManyToOne(() => Cliente) @JoinColumn() cliente: Cliente | null;
+  /** Para quien no está registrado como cliente. */
+  @Column({ type: 'varchar', length: 120, nullable: true }) nombreCliente: string | null;
+  @Column({ type: 'varchar', length: 20, nullable: true }) telefono: string | null;
+  /** utc: TypeORM lee las columnas date en hora local y en Guatemala las correría un día. */
+  @Column({ type: 'date', utc: true }) validaHasta: string;
+  @Column({ type: 'varchar', length: 255, nullable: true }) observaciones: string | null;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) total: string;
+  /** "Vencida" no se guarda: es una pendiente con validaHasta en el pasado. */
+  @Column({ type: 'enum', enum: ['pendiente', 'convertida', 'anulada'], default: 'pendiente' }) estado: 'pendiente' | 'convertida' | 'anulada';
+  @Column({ type: 'int', nullable: true, unique: true }) ventaId: number | null;
+  @Column({ type: 'varchar', length: 36, nullable: true, unique: true }) clave: string | null;
+  @OneToMany(() => DetalleCotizacion, (d) => d.cotizacion) detalles: DetalleCotizacion[];
+}
+
+@Entity('detalle_cotizaciones')
+export class DetalleCotizacion {
+  @PrimaryGeneratedColumn() id: number;
+  @Column() cotizacionId: number;
+  @ManyToOne(() => Cotizacion, (c) => c.detalles) @JoinColumn() cotizacion: Cotizacion;
+  @Column() productoId: number;
+  @ManyToOne(() => Producto) @JoinColumn() producto: Producto;
+  @Column() presentacionId: number;
+  @ManyToOne(() => Presentacion) @JoinColumn() presentacion: Presentacion;
+  @Column({ type: 'int' }) cantidad: number;
+  @Column({ type: 'enum', enum: TIPOS_PRECIO }) tipoPrecio: TipoPrecio;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) precioLista: string;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) precioUnitario: string;
   @Column({ type: 'decimal', precision: 12, scale: 2 }) subtotal: string;
 }

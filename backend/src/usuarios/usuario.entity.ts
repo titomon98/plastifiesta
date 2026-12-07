@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-export const ROLES = ['admin', 'vendedor'] as const;
+/** admin: todo. encargado: como vendedor, más ingreso de mercadería sin costos. vendedor: vende y cotiza. */
+export const ROLES = ['admin', 'encargado', 'vendedor'] as const;
 export type Rol = (typeof ROLES)[number];
 
 @Entity('usuarios')

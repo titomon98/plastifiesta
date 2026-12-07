@@ -13,7 +13,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { SoloAdmin, UsuarioActual } from '../auth/auth.guard.js';
+import { AdminOEncargado, SoloAdmin, UsuarioActual } from '../auth/auth.guard.js';
 import { ListaQuery } from '../common/bd.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { ComprasService } from './compras.service.js';
@@ -21,7 +21,8 @@ import { ComprasService } from './compras.service.js';
 class DetalleCompraDto {
   @IsInt() presentacionId: number;
   @IsInt() @Min(1) cantidad: number;
-  @IsNumberString() costoUnitario: string;
+  /** Obligatorio para el administrador; el encargado no lo envía (se toma el último costo registrado). */
+  @IsOptional() @IsNumberString() costoUnitario?: string;
 }
 class CompraDto {
   @IsOptional() @IsUUID() clave?: string;
@@ -37,19 +38,19 @@ export class FechasQuery extends ListaQuery {
   @IsOptional() @IsDateString() hasta?: string;
 }
 
-/** Compras y costos: solo administrador. */
+/** Compras: administrador con costos. El encargado registra el ingreso de mercadería y lo consulta sin costos. */
 @SoloAdmin()
 @Controller('compras')
 export class ComprasController {
   constructor(private readonly svc: ComprasService) {}
 
-  @Get() listar(@Query() q: FechasQuery) {
-    return this.svc.listar(q);
+  @AdminOEncargado() @Get() listar(@Query() q: FechasQuery, @UsuarioActual() u: Usuario) {
+    return this.svc.listar(q, u);
   }
-  @Get(':id') obtener(@Param('id', ParseIntPipe) id: number) {
-    return this.svc.obtener(id);
+  @AdminOEncargado() @Get(':id') obtener(@Param('id', ParseIntPipe) id: number, @UsuarioActual() u: Usuario) {
+    return this.svc.obtener(id, u);
   }
-  @Post() crear(@Body() d: CompraDto, @UsuarioActual() u: Usuario) {
+  @AdminOEncargado() @Post() crear(@Body() d: CompraDto, @UsuarioActual() u: Usuario) {
     return this.svc.crear(d, u);
   }
   @Patch(':id/anular') anular(@Param('id', ParseIntPipe) id: number, @UsuarioActual() u: Usuario) {

@@ -14,6 +14,8 @@ function leer() {
 /** Sesión actual: { token, usuario: { id, nombre, usuario, rol } } */
 export const sesion = reactive({ token: null, usuario: null, ...leer() })
 export const esAdmin = () => sesion.usuario?.rol === 'admin'
+/** Administrador o encargado: ingreso de mercadería (el encargado sin costos). */
+export const esEncargado = () => ['admin', 'encargado'].includes(sesion.usuario?.rol)
 
 export function guardarSesion(s) {
   Object.assign(sesion, s)

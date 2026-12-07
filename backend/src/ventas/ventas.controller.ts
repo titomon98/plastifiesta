@@ -19,7 +19,7 @@ import { TIPOS_PRECIO, type TipoPrecio } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { VentasService } from './ventas.service.js';
 
-class DetalleVentaDto {
+export class DetalleVentaDto {
   @IsInt() presentacionId: number;
   @IsInt() @Min(1) cantidad: number;
   @IsIn(TIPOS_PRECIO) tipoPrecio: TipoPrecio;
@@ -32,6 +32,7 @@ class VentaDto {
   @IsOptional() @IsInt() clienteId?: number;
   @IsOptional() @IsString() @Length(1, 20) nit?: string;
   @IsOptional() @IsString() @Length(0, 255) observaciones?: string;
+  @IsOptional() @IsInt() cotizacionId?: number;
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => DetalleVentaDto)
   detalles: DetalleVentaDto[];
 }

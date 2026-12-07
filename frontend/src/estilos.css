@@ -126,7 +126,8 @@ body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
   .modal-dialog { margin: 0; max-width: none; height: 100%; }
   .modal-content { height: 100vh; height: 100dvh; border-radius: 0; }
   .modal-body { flex: 1 1 auto; max-height: none; }
-  .modal-footer .btn { flex: 1 1 0; }
+  .modal-footer { flex-wrap: wrap; }
+  .modal-footer .btn { flex: 1 1 40%; }
 }
 
 .kpi .valor {

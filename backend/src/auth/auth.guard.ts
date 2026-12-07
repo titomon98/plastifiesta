@@ -21,6 +21,8 @@ export const Publico = () => SetMetadata(PUBLICO, true);
 /** Limita la ruta (o el controlador) a estos roles. Sin @Roles: cualquier usuario con sesión. */
 export const Roles = (...roles: Rol[]) => SetMetadata(ROLES_KEY, roles);
 export const SoloAdmin = () => Roles('admin');
+/** Administrador o encargado (ingreso de mercadería sin costos). */
+export const AdminOEncargado = () => Roles('admin', 'encargado');
 /** Usuario autenticado, cargado de la base en cada petición. */
 export const UsuarioActual = createParamDecorator(
   (_: unknown, ctx: ExecutionContext): Usuario => ctx.switchToHttp().getRequest().usuario,

@@ -3,7 +3,7 @@ import { PartialType } from '@nestjs/mapped-types';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
 import { Like, Repository } from 'typeorm';
-import { SoloAdmin } from '../auth/auth.guard.js';
+import { AdminOEncargado, SoloAdmin } from '../auth/auth.guard.js';
 import { ListaQuery, paginar } from '../common/bd.js';
 import { Categoria, Cliente, Marca, Proveedor, Tamano, Ubicacion } from './catalogos.entities.js';
 
@@ -150,7 +150,7 @@ export class ProveedoresController {
     this.c = new Catalogo(repo, ['empresa', 'contacto'], 'empresa');
   }
   @Get() listar(@Query() q: ListaQuery) { return this.c.listar(q); }
-  @Get('select') select() { return this.c.select(); }
+  @AdminOEncargado() @Get('select') select() { return this.c.select(); }
   @Post() crear(@Body() d: ProveedorDto) { return this.c.crear(d); }
   @Put(':id') actualizar(@Param('id', ParseIntPipe) id: number, @Body() d: ProveedorUpdateDto) { return this.c.actualizar(id, d); }
   @Patch(':id/activo') activo(@Param('id', ParseIntPipe) id: number, @Body() d: ActivoDto) { return this.c.activo(id, d.activo); }

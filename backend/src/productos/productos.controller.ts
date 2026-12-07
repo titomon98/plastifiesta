@@ -53,7 +53,9 @@ class ActivoDto {
   @IsBoolean() activo: boolean;
 }
 class BuscarQuery {
-  @IsString() @Length(1, 120) q: string;
+  @IsOptional() @IsString() @Length(1, 120) q?: string;
+  /** "3,7,12": presentaciones por id (cotización que se convierte en venta). */
+  @IsOptional() @Transform(({ value }) => String(value).split(',').map(Number)) @IsInt({ each: true }) ids?: number[];
   @IsOptional() @Type(() => Number) @IsInt() ubicacionId?: number;
 }
 
@@ -66,7 +68,8 @@ export class ProductosController {
     return this.svc.listar(q, u.rol === 'admin');
   }
   @Get('buscar') buscar(@Query() q: BuscarQuery) {
-    return this.svc.buscar(q.q.trim(), q.ubicacionId);
+    if (!q.q?.trim() && !q.ids?.length) return [];
+    return this.svc.buscar(q.q?.trim() ?? '', q.ubicacionId, q.ids);
   }
   /** Código de barras interno libre para una presentación que no trae código de fábrica. */
   @SoloAdmin() @Get('codigo-nuevo') codigoNuevo() {

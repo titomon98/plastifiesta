@@ -2,7 +2,7 @@
 // Estructura de la plantilla Aero de ACYSA (principal.blade.php): sidebar, barra derecha y block-header.
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
-import { api, cerrarSesion, esAdmin, sesion } from '../api.js'
+import { api, cerrarSesion, esAdmin, esEncargado, sesion } from '../api.js'
 import { desglose, nombreProducto } from '../formato.js'
 import logo from '../assets/logo.png'
 
@@ -13,6 +13,7 @@ const MENU = [
   { grupo: 'Ventas', icono: 'zmdi-shopping-cart', items: [
     { to: '/venta', texto: 'Nueva venta' },
     { to: '/ventas', texto: 'Ventas' },
+    { to: '/cotizaciones', texto: 'Cotizaciones' },
     { to: '/clientes', texto: 'Clientes' },
   ] },
   { grupo: 'Inventario', icono: 'zmdi-dropbox', items: [
@@ -25,15 +26,15 @@ const MENU = [
     { to: '/tamanos', texto: 'Tamaños', admin: true },
     { to: '/ubicaciones', texto: 'Ubicaciones', admin: true },
   ] },
-  { grupo: 'Compras', icono: 'zmdi-truck', admin: true, items: [
-    { to: '/compras', texto: 'Compras' },
-    { to: '/proveedores', texto: 'Proveedores' },
+  { grupo: 'Compras', icono: 'zmdi-truck', encargado: true, items: [
+    { to: '/compras', texto: 'Compras / ingreso', encargado: true },
+    { to: '/proveedores', texto: 'Proveedores', admin: true },
   ] },
   { grupo: 'Administración', icono: 'zmdi-accounts-alt', admin: true, items: [{ to: '/usuarios', texto: 'Usuarios' }] },
 ]
-const menu = computed(() =>
-  MENU.filter((g) => !g.admin || esAdmin()).map((g) => ({ ...g, items: g.items.filter((i) => !i.admin || esAdmin()) })),
-)
+// admin: solo administrador. encargado: administrador o encargado. Sin marca: todos.
+const puedeVer = (x) => (x.admin ? esAdmin() : x.encargado ? esEncargado() : true)
+const menu = computed(() => MENU.filter(puedeVer).map((g) => ({ ...g, items: g.items.filter(puedeVer) })))
 const grupoActual = computed(() => menu.value.find((g) => g.items.some((i) => i.to === route.path)))
 const desplegados = reactive({})
 watch(grupoActual, (g) => g && (desplegados[g.grupo] = true), { immediate: true })

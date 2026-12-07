@@ -41,7 +41,7 @@ export class ProductosService {
    * Código exacto primero; si no hay, por nombre, marca, tamaño o presentación. Incluye la existencia
    * del producto en la ubicación (unidad base).
    */
-  async buscar(texto: string, ubicacionId?: number) {
+  async buscar(texto: string, ubicacionId?: number, ids?: number[]) {
     const qb = this.ds
       .createQueryBuilder(Presentacion, 'pr')
       .innerJoinAndSelect('pr.producto', 'p')
@@ -54,8 +54,9 @@ export class ProductosService {
       .addOrderBy('p.id')
       .addOrderBy('pr.unidades')
       .limit(30);
-    const exacto = await qb.clone().andWhere('pr.codigo = :c', { c: texto }).getRawAndEntities();
-    const r = exacto.entities.length
+    // Presentaciones conocidas (al convertir una cotización en venta), con su existencia en la ubicación.
+    const exacto = await (ids?.length ? qb.clone().andWhere('pr.id IN (:...ids)', { ids }) : qb.clone().andWhere('pr.codigo = :c', { c: texto })).getRawAndEntities();
+    const r = exacto.entities.length || ids?.length
       ? exacto
       : await qb
           .andWhere('(p.nombre LIKE :q OR m.nombre LIKE :q OR t.nombre LIKE :q OR pr.nombre LIKE :q)', { q: `%${texto}%` })

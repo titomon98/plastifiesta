@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { esAdmin, sesion } from './api.js'
+import { esAdmin, esEncargado, sesion } from './api.js'
 import { catalogos } from './catalogos.js'
 import Catalogo from './views/Catalogo.vue'
 import Layout from './views/Layout.vue'
@@ -34,7 +34,9 @@ export const router = createRouter({
         catalogo('proveedores', 'proveedores'),
         catalogo('usuarios', 'usuarios'),
         { path: 'etiquetas', component: () => import('./views/Etiquetas.vue'), meta: { titulo: 'Etiquetas', admin: true } },
-        { path: 'compras', component: () => import('./views/Compras.vue'), meta: { titulo: 'Compras', admin: true } },
+        { path: 'compras', component: () => import('./views/Compras.vue'), meta: { titulo: 'Compras', encargado: true } },
+        { path: 'cotizaciones', component: () => import('./views/Cotizaciones.vue'), meta: { titulo: 'Cotizaciones' } },
+        { path: 'cotizacion', component: () => import('./views/Venta.vue'), props: { cotizar: true }, meta: { titulo: 'Nueva cotización' } },
         { path: 'traslados', component: () => import('./views/Traslados.vue'), meta: { titulo: 'Traslados', admin: true } },
       ],
     },
@@ -45,4 +47,5 @@ export const router = createRouter({
 router.beforeEach((to) => {
   if (!to.meta.publica && !sesion.token) return '/login'
   if (to.meta.admin && !esAdmin()) return '/'
+  if (to.meta.encargado && !esEncargado()) return '/'
 })

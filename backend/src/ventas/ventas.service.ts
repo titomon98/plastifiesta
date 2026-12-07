@@ -1,14 +1,15 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { Cliente } from '../catalogos/catalogos.entities.js';
 import { codigoError } from '../common/bd.js';
-import { aCentavos, aQuetzales } from '../common/dinero.js';
+import { aQuetzales } from '../common/dinero.js';
 import { moverExistencia } from '../inventario/mover-existencia.js';
 import { cargarPresentaciones } from '../productos/cargar-presentaciones.js';
-import { CAMPO_PRECIO, TipoPrecio } from '../productos/producto.entity.js';
+import { TipoPrecio } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
-import { DetalleVenta, Venta } from './ventas.entities.js';
+import { precioLinea } from './precio.js';
+import { Cotizacion, DetalleVenta, Venta } from './ventas.entities.js';
 
 export interface NuevaVenta {
   clave?: string;
@@ -16,6 +17,8 @@ export interface NuevaVenta {
   clienteId?: number;
   nit?: string;
   observaciones?: string;
+  /** Cotización que se convierte en esta venta (una sola vez). */
+  cotizacionId?: number;
   detalles: { presentacionId: number; cantidad: number; tipoPrecio: TipoPrecio; precioUnitario?: number }[];
 }
 
@@ -73,12 +76,7 @@ export class VentasService {
         const presentacion = await cargarPresentaciones(m, d.detalles.map((x) => x.presentacionId));
         const lineas = d.detalles.map((x) => {
           const pr = presentacion(x.presentacionId);
-          const lista = aCentavos(pr[CAMPO_PRECIO[x.tipoPrecio]]);
-          const precio = x.precioUnitario == null ? lista : aCentavos(x.precioUnitario);
-          if (precio !== lista && precio < aCentavos(pr.precioMayoreo))
-            throw new BadRequestException(
-              `${pr.producto.nombre} (${pr.nombre}): el precio mínimo es Q ${aQuetzales(aCentavos(pr.precioMayoreo))}`,
-            );
+          const { lista, precio } = precioLinea(pr, x.tipoPrecio, x.precioUnitario);
           return {
             ...x,
             productoId: pr.productoId,
@@ -100,9 +98,19 @@ export class VentasService {
           usuarioId: u.id,
           ubicacionId: d.ubicacionId,
           observaciones: d.observaciones ?? null,
+          cotizacionId: d.cotizacionId ?? null,
           total: aQuetzales(lineas.reduce((a, l) => a + l.sub, 0)),
         });
         const ventaId: number = identifiers[0].id;
+        if (d.cotizacionId) {
+          // Solo una vez, solo si sigue pendiente; el vendedor solo convierte las suyas.
+          const r = await m.update(
+            Cotizacion,
+            { id: d.cotizacionId, estado: 'pendiente', ...(u.rol === 'admin' ? {} : { usuarioId: u.id }) },
+            { estado: 'convertida', ventaId },
+          );
+          if (!r.affected) throw new ConflictException('La cotización ya se convirtió en venta, se anuló o no es suya');
+        }
         for (const l of lineas) {
           await m.insert(DetalleVenta, {
             ventaId,

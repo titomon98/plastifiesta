@@ -1,9 +1,26 @@
 <script setup>
 // Pantalla de mostrador: escanear, elegir precio (unidad por defecto, ajustable hasta el mayorista), cobrar y calcular vuelto.
+// Con cotizar: el mismo carrito guarda una cotización (no toca inventario). Con ?cotizacion=ID: carga esa cotización para cobrarla.
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api, avisos, uuid } from '../api.js'
 import BuscadorProducto from '../components/BuscadorProducto.vue'
-import { centavos, deCentavos, nombrePresentacion, nombreProducto, q, TIPOS_PRECIO } from '../formato.js'
+import { centavos, deCentavos, hoy, nombrePresentacion, nombreProducto, q, TIPOS_PRECIO } from '../formato.js'
+
+const props = defineProps({ cotizar: Boolean })
+const route = useRoute()
+const router = useRouter()
+const DIAS_VIGENCIA = 15
+const enDias = (n) => {
+  const d = new Date(`${hoy()}T12:00:00`)
+  d.setDate(d.getDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+const validaHasta = ref(enDias(DIAS_VIGENCIA))
+const nombreCliente = ref('')
+const telefono = ref('')
+const observaciones = ref('')
+const cotizacionId = ref(null) // cotización que se está cobrando
 
 const ubicaciones = ref([])
 const clientes = ref([])
@@ -25,11 +42,32 @@ onMounted(async () => {
   try {
     ;[ubicaciones.value, clientes.value] = await Promise.all([api('/ubicaciones/select'), api('/clientes/select')])
     if (!ubicaciones.value.some((u) => u.id === ubicacionId.value)) ubicacionId.value = ubicaciones.value[0]?.id ?? null
+    if (!props.cotizar && route.query.cotizacion) await cargarCotizacion(Number(route.query.cotizacion))
   } catch (e) {
     avisos.error(e)
   }
   buscador.value?.enfocar()
 })
+
+/** Vigente: se respetan los precios cotizados. Vencida: precios actuales. El inventario se descuenta solo al cobrar. */
+async function cargarCotizacion(id) {
+  const c = await api(`/cotizaciones/${id}`)
+  if (c.estado !== 'pendiente') return avisos.error(`La cotización #${id} está ${c.estado}`)
+  const vigente = c.validaHasta >= hoy()
+  const presentaciones = await api('/productos/buscar', { query: { ids: c.detalles.map((d) => d.presentacionId).join(','), ubicacionId: ubicacionId.value } })
+  lineas.value = c.detalles
+    .map((d) => {
+      const p = presentaciones.find((x) => x.id === d.presentacionId)
+      if (!p) return null
+      const precio = vigente ? d.precioUnitario : p[TIPOS_PRECIO.find((t) => t.tipo === d.tipoPrecio).campo]
+      return { presentacion: p, cantidad: d.cantidad, tipoPrecio: d.tipoPrecio, precio }
+    })
+    .filter(Boolean)
+  clienteId.value = c.clienteId ?? ''
+  cotizacionId.value = c.id
+  if (lineas.value.length < c.detalles.length) avisos.error('Algunos productos de la cotización ya no están activos')
+  else if (!vigente) avisos.fire({ icon: 'info', title: 'Cotización vencida', text: 'Se cargaron los precios actuales.' })
+}
 
 watch(ubicacionId, (v) => {
   try {
@@ -39,7 +77,11 @@ watch(ubicacionId, (v) => {
   }
   if (lineas.value.length) avisos.fire({ icon: 'info', title: 'Cambió la ubicación', text: 'Revise las existencias del carrito.' })
 })
-watch(clienteId, (id) => (nit.value = clientes.value.find((c) => c.id === id)?.nit ?? 'CF'))
+watch(clienteId, (id) => {
+  const c = clientes.value.find((x) => x.id === id)
+  nit.value = c?.nit ?? 'CF'
+  if (c?.telefono) telefono.value = c.telefono
+})
 
 function agregar(p) {
   // p es una presentación (Tira, Fardo…) con su producto: escanear la misma suma una más.
@@ -64,7 +106,41 @@ const subtotal = (l) => centavos(l.precio) * (l.cantidad || 0)
 const total = computed(() => lineas.value.reduce((a, l) => a + subtotal(l), 0))
 const vuelto = computed(() => centavos(efectivo.value) - total.value)
 
+async function guardarCotizacion() {
+  if (!lineas.value.length) return
+  if (lineas.value.some((l) => !(l.cantidad >= 1))) return avisos.error('Revise las cantidades')
+  if (lineas.value.some(muyBajo)) return avisos.error('Hay precios por debajo del precio mayorista')
+  enviando.value = true
+  try {
+    const c = await api('/cotizaciones', {
+      method: 'POST',
+      body: {
+        clave: clave.value,
+        clienteId: clienteId.value || undefined,
+        nombreCliente: clienteId.value ? undefined : nombreCliente.value || undefined,
+        telefono: telefono.value || undefined,
+        validaHasta: validaHasta.value,
+        observaciones: observaciones.value || undefined,
+        detalles: detalles(),
+      },
+    })
+    router.push({ path: '/cotizaciones', query: { ver: c.id } })
+  } catch (e) {
+    avisos.error(e)
+    enviando.value = false
+  }
+}
+
+const detalles = () =>
+  lineas.value.map((l) => ({
+    presentacionId: l.presentacion.id,
+    cantidad: l.cantidad,
+    tipoPrecio: l.tipoPrecio,
+    precioUnitario: ajustado(l) ? Number(l.precio) : undefined,
+  }))
+
 async function cobrar() {
+  if (props.cotizar) return guardarCotizacion()
   if (!lineas.value.length) return
   if (lineas.value.some((l) => !(l.cantidad >= 1))) return avisos.error('Revise las cantidades')
   if (lineas.value.some(muyBajo)) return avisos.error('Hay precios por debajo del precio mayorista')
@@ -78,12 +154,8 @@ async function cobrar() {
         ubicacionId: ubicacionId.value,
         clienteId: clienteId.value || undefined,
         nit: nit.value || 'CF',
-        detalles: lineas.value.map((l) => ({
-          presentacionId: l.presentacion.id,
-          cantidad: l.cantidad,
-          tipoPrecio: l.tipoPrecio,
-          precioUnitario: ajustado(l) ? Number(l.precio) : undefined,
-        })),
+        cotizacionId: cotizacionId.value ?? undefined,
+        detalles: detalles(),
       },
     })
     const r = await avisos.fire({
@@ -100,6 +172,10 @@ async function cobrar() {
     efectivo.value = ''
     clienteId.value = ''
     clave.value = uuid()
+    if (cotizacionId.value) {
+      cotizacionId.value = null
+      router.replace('/venta')
+    }
   } catch (e) {
     avisos.error(e)
   } finally {
@@ -128,7 +204,7 @@ async function cobrar() {
                 <option v-for="c in clientes" :key="c.id" :value="c.id">{{ c.nombre }}</option>
               </select>
             </div>
-            <div class="col-4 col-md-3">
+            <div v-if="!cotizar" class="col-4 col-md-3">
               <label class="form-label small mb-1">NIT</label>
               <input v-model.trim="nit" class="form-control" />
             </div>
@@ -202,8 +278,33 @@ async function cobrar() {
     <div class="col-12 col-xl-4">
       <div class="card position-sticky" style="top: 80px">
         <div class="body">
+          <div v-if="cotizacionId" class="alert alert-info py-2 small">
+            Cobrando la cotización <b>#{{ cotizacionId }}</b>. La mercadería se descuenta al cobrar.
+          </div>
           <div class="text-muted">Total</div>
           <div class="total mb-3">{{ q(deCentavos(total)) }}</div>
+          <template v-if="cotizar">
+            <div v-if="!clienteId" class="mb-2">
+              <label class="form-label small mb-1" for="nombre-cliente">Nombre del cliente</label>
+              <input id="nombre-cliente" v-model.trim="nombreCliente" class="form-control" maxlength="120" />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small mb-1" for="telefono">Teléfono (WhatsApp)</label>
+                <input id="telefono" v-model.trim="telefono" type="tel" class="form-control" maxlength="20" />
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1" for="valida-hasta">Válida hasta</label>
+                <input id="valida-hasta" v-model="validaHasta" type="date" :min="hoy()" class="form-control" required />
+              </div>
+            </div>
+            <label class="form-label small mb-1" for="observaciones">Observaciones</label>
+            <input id="observaciones" v-model.trim="observaciones" class="form-control mb-3" maxlength="255" />
+            <button class="btn btn-success btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !validaHasta || lineas.some(muyBajo)" @click="guardarCotizacion">
+              <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-file-text mr-2" />Guardar cotización
+            </button>
+          </template>
+          <template v-else>
           <label class="form-label" for="efectivo">Efectivo recibido</label>
           <div class="input-group input-group-lg mb-2">
             <div class="input-group-prepend"><span class="input-group-text">Q</span></div>
@@ -215,6 +316,7 @@ async function cobrar() {
           <button class="btn btn-success btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId || lineas.some(muyBajo)" @click="cobrar">
             <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-money mr-2" />Cobrar
           </button>
+          </template>
           <button v-if="lineas.length" class="btn btn-link text-danger w-100 mt-2" @click="lineas = []">Vaciar carrito</button>
         </div>
       </div>

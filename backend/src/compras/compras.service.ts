@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { codigoError } from '../common/bd.js';
@@ -15,7 +15,7 @@ export interface NuevaCompra {
   ubicacionId: number;
   numeroDocumento?: string;
   descripcion?: string;
-  detalles: { presentacionId: number; cantidad: number; costoUnitario: string }[];
+  detalles: { presentacionId: number; cantidad: number; costoUnitario?: string }[];
 }
 
 export interface FiltroFechas {
@@ -25,11 +25,17 @@ export interface FiltroFechas {
   hasta?: string;
 }
 
+/** Lo que ve quien no es administrador: la mercadería que entró, sin totales ni costos. */
+function sinCostos(c: Compra) {
+  const { total: _t, detalles, ...resto } = c;
+  return { ...resto, detalles: detalles?.map(({ costoUnitario: _c, subtotal: _s, ...d }) => d) };
+}
+
 @Injectable()
 export class ComprasService {
   constructor(@InjectDataSource() private readonly ds: DataSource) {}
 
-  async listar(f: FiltroFechas) {
+  async listar(f: FiltroFechas, u: Usuario) {
     const qb = this.ds
       .getRepository(Compra)
       .createQueryBuilder('c')
@@ -40,33 +46,36 @@ export class ComprasService {
     if (f.desde) qb.andWhere("DATE(CONVERT_TZ(c.fecha, '+00:00', '-06:00')) >= :desde", { desde: f.desde });
     if (f.hasta) qb.andWhere("DATE(CONVERT_TZ(c.fecha, '+00:00', '-06:00')) <= :hasta", { hasta: f.hasta });
     const [data, total] = await qb.skip((f.page - 1) * f.limit).take(f.limit).getManyAndCount();
-    return { data, total, page: f.page, limit: f.limit };
+    return { data: u.rol === 'admin' ? data : data.map(sinCostos), total, page: f.page, limit: f.limit };
   }
 
-  async obtener(id: number) {
+  async obtener(id: number, u: Usuario) {
     const c = await this.ds.getRepository(Compra).findOne({
       where: { id },
       relations: { proveedor: true, usuario: true, ubicacion: true, detalles: { producto: true, presentacion: true } },
     });
     if (!c) throw new NotFoundException('Compra no encontrada');
-    return c;
+    return u.rol === 'admin' ? c : sinCostos(c);
   }
 
   /**
    * Registra la compra por presentación ("2 fardos"), suma su equivalente en unidad base
    * (movimiento "compra") y actualiza el costo del producto por unidad base.
+   * El encargado no ve ni escribe costos: se registra con el último costo del producto y el costo no cambia.
    */
   async crear(d: NuevaCompra, u: Usuario) {
     if (d.clave) {
       const previa = await this.ds.getRepository(Compra).findOneBy({ clave: d.clave });
-      if (previa) return this.obtener(previa.id);
+      if (previa) return this.obtener(previa.id, u);
     }
+    const conCosto = u.rol === 'admin';
+    if (conCosto && d.detalles.some((x) => x.costoUnitario == null)) throw new BadRequestException('Falta el costo de compra');
     try {
       const id = await this.ds.transaction(async (m) => {
         const presentacion = await cargarPresentaciones(m, d.detalles.map((x) => x.presentacionId));
         const lineas = d.detalles.map((x) => {
           const pr = presentacion(x.presentacionId);
-          const costo = aCentavos(x.costoUnitario);
+          const costo = conCosto ? aCentavos(x.costoUnitario!) : Math.round(Number(pr.producto.costo) * pr.unidades * 100);
           return { ...x, productoId: pr.productoId, unidades: pr.unidades * x.cantidad, costo, porUnidad: pr.unidades, sub: costo * x.cantidad };
         });
         const { identifiers } = await m.insert(Compra, {
@@ -90,7 +99,7 @@ export class ComprasService {
             subtotal: aQuetzales(l.sub),
           });
           // Costo por unidad base (fardo de Q525 / 25,000 = Q0.021000).
-          await m.update(Producto, { id: l.productoId }, { costo: (l.costo / 100 / l.porUnidad).toFixed(6) });
+          if (conCosto) await m.update(Producto, { id: l.productoId }, { costo: (l.costo / 100 / l.porUnidad).toFixed(6) });
           await moverExistencia(m, {
             productoId: l.productoId,
             ubicacionId: d.ubicacionId,
@@ -102,12 +111,12 @@ export class ComprasService {
         }
         return compraId;
       });
-      return this.obtener(id);
+      return this.obtener(id, u);
     } catch (e) {
       // Doble envío simultáneo con la misma clave: devolver la que ya quedó registrada.
       if (d.clave && codigoError(e) === 'ER_DUP_ENTRY') {
         const previa = await this.ds.getRepository(Compra).findOneBy({ clave: d.clave });
-        if (previa) return this.obtener(previa.id);
+        if (previa) return this.obtener(previa.id, u);
       }
       throw e;
     }
@@ -130,6 +139,6 @@ export class ComprasService {
         });
       }
     });
-    return this.obtener(id);
+    return this.obtener(id, u);
   }
 }
