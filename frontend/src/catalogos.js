@@ -43,11 +43,18 @@ export const catalogos = {
       { key: 'nit', label: 'NIT', inicial: 'CF', ancho: 6 },
       { key: 'telefono', label: 'Teléfono', ancho: 6 },
       { key: 'direccion', label: 'Dirección' },
+      // Crédito: quién responde por el cliente. El límite solo lo pone el administrador (vacío = sin límite).
+      { key: 'fiadorNombre', label: 'Fiador (nombre)' },
+      { key: 'fiadorTelefono', label: 'Teléfono del fiador', ancho: 6 },
+      { key: 'fiadorDpi', label: 'DPI del fiador', ancho: 6 },
+      { key: 'limiteCredito', label: 'Límite de crédito (vacío = sin límite)', tipo: 'dinero', vacioEsNulo: true, soloAdmin: true },
     ],
     columnas: [
       { label: 'Nombre', valor: (r) => r.nombre },
       { label: 'NIT', valor: (r) => r.nit },
       { label: 'Teléfono', valor: (r) => r.telefono },
+      { label: 'Fiador', valor: (r) => r.fiadorNombre },
+      { label: 'Límite', valor: (r) => r.limiteCredito, formato: 'q', soloAdmin: true },
     ],
   },
   proveedores: {

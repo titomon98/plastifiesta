@@ -15,6 +15,9 @@ export const q = (v) =>
 /** dd/mm/aaaa hh:mm en hora de Guatemala */
 export const fecha = (d) => (d ? fechaHora.format(new Date(d)) : '')
 
+/** 2026-12-22 -> 22/12/2026 (columnas date, sin hora) */
+export const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '')
+
 /** aaaa-mm-dd de hoy en Guatemala (para <input type="date">) */
 export const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date())
 

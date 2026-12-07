@@ -17,6 +17,7 @@ export const router = createRouter({
   routes: [
     { path: '/login', component: Login, meta: { publica: true } },
     { path: '/comprobante/:id', component: () => import('./views/Comprobante.vue') },
+    { path: '/recibo/:id', component: () => import('./views/Recibo.vue') },
     {
       path: '/',
       component: Layout,
@@ -35,6 +36,7 @@ export const router = createRouter({
         catalogo('usuarios', 'usuarios'),
         { path: 'etiquetas', component: () => import('./views/Etiquetas.vue'), meta: { titulo: 'Etiquetas', admin: true } },
         { path: 'compras', component: () => import('./views/Compras.vue'), meta: { titulo: 'Compras', encargado: true } },
+        { path: 'creditos', component: () => import('./views/CuentasPorCobrar.vue'), meta: { titulo: 'Cuentas por cobrar' } },
         { path: 'cotizaciones', component: () => import('./views/Cotizaciones.vue'), meta: { titulo: 'Cotizaciones' } },
         { path: 'cotizacion', component: () => import('./views/Venta.vue'), props: { cotizar: true }, meta: { titulo: 'Nueva cotización' } },
         { path: 'traslados', component: () => import('./views/Traslados.vue'), meta: { titulo: 'Traslados', admin: true } },

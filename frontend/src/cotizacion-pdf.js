@@ -1,13 +1,12 @@
 // PDF de la cotización (se genera en el navegador) y mensaje para WhatsApp (enlace wa.me, sin la API de WhatsApp).
 import logo from './assets/logo.png'
-import { fecha, nombrePresentacion, nombreProducto, q } from './formato.js'
+import { dmy, fecha, nombrePresentacion, nombreProducto, q } from './formato.js'
 
 const AZUL = [1, 26, 81]
 const AMARILLO = [253, 188, 40]
 const OSCURO = [23, 26, 33]
 
-/** 2026-12-22 -> 22/12/2026 */
-export const dmy = (iso) => iso.split('-').reverse().join('/')
+export { dmy }
 export const nombreCliente = (c) => c.cliente?.nombre ?? c.nombreCliente ?? 'Consumidor final'
 export const nombreArchivo = (c) => `Cotizacion-${c.id}-Plastifiesta.pdf`
 const descripcion = (d) => `${nombrePresentacion(d.presentacion)} · ${nombreProducto(d.producto)}`

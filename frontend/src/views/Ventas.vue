@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { api, avisos, esAdmin } from '../api.js'
 import Modal from '../components/Modal.vue'
 import Paginacion from '../components/Paginacion.vue'
-import { fecha, hoy, nombrePresentacion, nombreProducto, q } from '../formato.js'
+import { dmy, fecha, hoy, nombrePresentacion, nombreProducto, q } from '../formato.js'
 
 const filtro = reactive({ desde: hoy(), hasta: hoy(), page: 1, limit: 20 })
 const lista = ref({ data: [], total: 0 })
@@ -58,7 +58,10 @@ onMounted(cargar)
               <td>{{ v.usuario.nombre }}</td>
               <td>{{ v.ubicacion.nombre }}</td>
               <td class="text-right">{{ q(v.total) }}</td>
-              <td><span class="badge" :class="v.estado === 'activa' ? 'badge-success' : 'badge-danger'">{{ v.estado }}</span></td>
+              <td>
+                <span class="badge" :class="v.estado === 'activa' ? 'badge-success' : 'badge-danger'">{{ v.estado }}</span>
+                <span v-if="v.tipoPago === 'credito'" class="badge ml-1" :class="Number(v.saldo) > 0 ? 'badge-warning' : 'badge-info'" :title="`Saldo ${q(v.saldo)}`">crédito</span>
+              </td>
               <td class="text-right text-nowrap">
                 <button class="btn btn-sm btn-outline-primary mr-1" title="Ver" @click="ver(v.id)"><i class="zmdi zmdi-eye" /></button>
                 <a class="btn btn-sm btn-outline-primary" title="Imprimir" :href="`/comprobante/${v.id}`" target="_blank"><i class="zmdi zmdi-print" /></a>
@@ -76,6 +79,10 @@ onMounted(cargar)
     <p class="mb-2">
       {{ fecha(detalle.fecha) }} · {{ detalle.cliente?.nombre ?? 'Consumidor final' }} (NIT {{ detalle.nit }}) · Vendedor: {{ detalle.usuario.nombre }}
       <span v-if="detalle.estado === 'anulada'" class="badge badge-danger ml-1">Anulada</span>
+      <span v-if="detalle.tipoPago === 'credito'" class="d-block small mt-1">
+        Al crédito · paga el {{ dmy(detalle.fechaPago) }} · Saldo <b>{{ q(detalle.saldo) }}</b>
+        <RouterLink v-if="detalle.clienteId" :to="{ path: '/creditos', query: { cliente: detalle.clienteId } }">Ver estado de cuenta</RouterLink>
+      </span>
     </p>
     <table v-tarjetas class="table">
       <thead><tr><th>Producto</th><th>Precio</th><th class="text-right">Cant.</th><th class="text-right">P. unit.</th><th class="text-right">Subtotal</th></tr></thead>

@@ -21,6 +21,10 @@ const nombreCliente = ref('')
 const telefono = ref('')
 const observaciones = ref('')
 const cotizacionId = ref(null) // cotización que se está cobrando
+const DIAS_CREDITO = 15
+const tipoPago = ref('contado')
+const fechaPago = ref(enDias(DIAS_CREDITO))
+const cuenta = ref(null) // crédito del cliente elegido: lo que debe y su límite
 
 const ubicaciones = ref([])
 const clientes = ref([])
@@ -81,7 +85,20 @@ watch(clienteId, (id) => {
   const c = clientes.value.find((x) => x.id === id)
   nit.value = c?.nit ?? 'CF'
   if (c?.telefono) telefono.value = c.telefono
+  cargarCuenta()
 })
+watch(tipoPago, cargarCuenta)
+
+async function cargarCuenta() {
+  cuenta.value = null
+  if (tipoPago.value !== 'credito' || !clienteId.value) return
+  const id = clienteId.value
+  const r = await api(`/creditos/clientes/${id}`).catch(() => null)
+  if (r && id === clienteId.value) cuenta.value = { debe: r.debe, limite: r.cliente.limiteCredito }
+}
+const credito = computed(() => tipoPago.value === 'credito')
+/** null = sin límite. */
+const disponible = computed(() => (cuenta.value?.limite == null ? null : centavos(cuenta.value.limite) - centavos(cuenta.value.debe)))
 
 function agregar(p) {
   // p es una presentación (Tira, Fardo…) con su producto: escanear la misma suma una más.
@@ -144,7 +161,9 @@ async function cobrar() {
   if (!lineas.value.length) return
   if (lineas.value.some((l) => !(l.cantidad >= 1))) return avisos.error('Revise las cantidades')
   if (lineas.value.some(muyBajo)) return avisos.error('Hay precios por debajo del precio mayorista')
-  if (efectivo.value !== '' && vuelto.value < 0) return avisos.error('El efectivo recibido no cubre el total')
+  if (credito.value && !clienteId.value) return avisos.error('Para vender al crédito elija un cliente registrado')
+  if (credito.value && disponible.value != null && total.value > disponible.value) return avisos.error('La venta pasa del límite de crédito del cliente')
+  if (!credito.value && efectivo.value !== '' && vuelto.value < 0) return avisos.error('El efectivo recibido no cubre el total')
   enviando.value = true
   try {
     const venta = await api('/ventas', {
@@ -155,13 +174,18 @@ async function cobrar() {
         clienteId: clienteId.value || undefined,
         nit: nit.value || 'CF',
         cotizacionId: cotizacionId.value ?? undefined,
+        tipoPago: tipoPago.value,
+        fechaPago: credito.value ? fechaPago.value : undefined,
         detalles: detalles(),
       },
     })
+    const pie = credito.value
+      ? `<br>Al crédito: paga el <b>${fechaPago.value.split('-').reverse().join('/')}</b>`
+      : efectivo.value !== '' ? `<br>Vuelto <b class="fs-3">${q(deCentavos(vuelto.value))}</b>` : ''
     const r = await avisos.fire({
       icon: 'success',
       title: `Venta #${venta.id} registrada`,
-      html: `Total <b>${q(venta.total)}</b>` + (efectivo.value !== '' ? `<br>Vuelto <b class="fs-3">${q(deCentavos(vuelto.value))}</b>` : ''),
+      html: `Total <b>${q(venta.total)}</b>` + pie,
       showCancelButton: true,
       confirmButtonText: '<i class="zmdi zmdi-print"></i> Imprimir comprobante',
       cancelButtonText: 'Siguiente venta',
@@ -171,6 +195,8 @@ async function cobrar() {
     lineas.value = []
     efectivo.value = ''
     clienteId.value = ''
+    tipoPago.value = 'contado'
+    fechaPago.value = enDias(DIAS_CREDITO)
     clave.value = uuid()
     if (cotizacionId.value) {
       cotizacionId.value = null
@@ -305,6 +331,27 @@ async function cobrar() {
             </button>
           </template>
           <template v-else>
+          <div class="btn-group w-100 mb-3" role="group" aria-label="Forma de pago">
+            <button type="button" class="btn" :class="!credito ? 'btn-primary' : 'btn-outline-primary'" @click="tipoPago = 'contado'">Contado</button>
+            <button type="button" class="btn" :class="credito ? 'btn-primary' : 'btn-outline-primary'" @click="tipoPago = 'credito'">Crédito</button>
+          </div>
+          <template v-if="credito">
+            <div v-if="!clienteId" class="alert alert-warning py-2 small">Elija un cliente registrado para venderle al crédito.</div>
+            <div v-else-if="cuenta" class="small mb-2">
+              Debe <b>{{ q(cuenta.debe) }}</b>
+              <template v-if="disponible != null">
+                · Límite {{ q(cuenta.limite) }} ·
+                <b :class="total > disponible ? 'text-danger' : 'text-success'">Disponible {{ q(deCentavos(Math.max(disponible, 0))) }}</b>
+              </template>
+              <template v-else> · Sin límite</template>
+            </div>
+            <label class="form-label" for="fecha-pago">Fecha acordada de pago</label>
+            <input id="fecha-pago" v-model="fechaPago" type="date" :min="hoy()" class="form-control mb-3" required />
+            <button class="btn btn-warning btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId || !clienteId || !fechaPago || lineas.some(muyBajo)" @click="cobrar">
+              <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-assignment mr-2" />Vender al crédito
+            </button>
+          </template>
+          <template v-else>
           <label class="form-label" for="efectivo">Efectivo recibido</label>
           <div class="input-group input-group-lg mb-2">
             <div class="input-group-prepend"><span class="input-group-text">Q</span></div>
@@ -316,6 +363,7 @@ async function cobrar() {
           <button class="btn btn-success btn-lg w-100 fs-4 font-weight-bold" :disabled="!lineas.length || enviando || !ubicacionId || lineas.some(muyBajo)" @click="cobrar">
             <span v-if="enviando" class="spinner-border mr-2" /><i v-else class="zmdi zmdi-money mr-2" />Cobrar
           </button>
+          </template>
           </template>
           <button v-if="lineas.length" class="btn btn-link text-danger w-100 mt-2" @click="lineas = []">Vaciar carrito</button>
         </div>

@@ -1,15 +1,15 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { Cliente } from '../catalogos/catalogos.entities.js';
 import { codigoError } from '../common/bd.js';
-import { aQuetzales } from '../common/dinero.js';
+import { aCentavos, aQuetzales, hoyGT } from '../common/dinero.js';
 import { moverExistencia } from '../inventario/mover-existencia.js';
 import { cargarPresentaciones } from '../productos/cargar-presentaciones.js';
 import { TipoPrecio } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { precioLinea } from './precio.js';
-import { Cotizacion, DetalleVenta, Venta } from './ventas.entities.js';
+import { Abono, Cotizacion, DetalleVenta, Venta } from './ventas.entities.js';
 
 export interface NuevaVenta {
   clave?: string;
@@ -19,6 +19,9 @@ export interface NuevaVenta {
   observaciones?: string;
   /** Cotización que se convierte en esta venta (una sola vez). */
   cotizacionId?: number;
+  tipoPago?: 'contado' | 'credito';
+  /** Crédito: fecha acordada de pago (aaaa-mm-dd). */
+  fechaPago?: string;
   detalles: { presentacionId: number; cantidad: number; tipoPrecio: TipoPrecio; precioUnitario?: number }[];
 }
 
@@ -55,7 +58,8 @@ export class VentasService {
     const where = u.rol === 'admin' ? { id } : { id, usuarioId: u.id };
     const v = await this.ds.getRepository(Venta).findOne({
       where,
-      relations: { cliente: true, usuario: true, ubicacion: true, detalles: { producto: true, presentacion: true } },
+      relations: { cliente: true, usuario: true, ubicacion: true, detalles: { producto: true, presentacion: true }, abonos: { usuario: true } },
+      order: { abonos: { id: 'ASC' } },
     });
     if (!v) throw new NotFoundException('Venta no encontrada');
     return v;
@@ -90,6 +94,9 @@ export class VentasService {
 
         let nit = d.nit?.trim() || 'CF';
         if (d.clienteId && !d.nit) nit = (await m.findOneByOrFail(Cliente, { id: d.clienteId })).nit;
+        const total = lineas.reduce((a, l) => a + l.sub, 0);
+        const credito = d.tipoPago === 'credito';
+        if (credito) await this.validarCredito(m, d, total);
 
         const { identifiers } = await m.insert(Venta, {
           clave: d.clave ?? null,
@@ -99,7 +106,10 @@ export class VentasService {
           ubicacionId: d.ubicacionId,
           observaciones: d.observaciones ?? null,
           cotizacionId: d.cotizacionId ?? null,
-          total: aQuetzales(lineas.reduce((a, l) => a + l.sub, 0)),
+          total: aQuetzales(total),
+          tipoPago: credito ? 'credito' : 'contado',
+          fechaPago: credito ? d.fechaPago : null,
+          saldo: aQuetzales(credito ? total : 0),
         });
         const ventaId: number = identifiers[0].id;
         if (d.cotizacionId) {
@@ -145,11 +155,37 @@ export class VentasService {
     }
   }
 
-  /** Anula una sola vez y regresa la mercadería a la ubicación de origen. */
+  /**
+   * Crédito: cliente registrado, fecha acordada desde hoy y, si tiene límite, que lo que ya debe más esta venta no lo pase.
+   * Bloquea la fila del cliente para que dos ventas simultáneas no se salten el límite.
+   */
+  private async validarCredito(m: EntityManager, d: NuevaVenta, total: number) {
+    if (!d.clienteId) throw new BadRequestException('Para vender al crédito elija un cliente registrado');
+    if (!d.fechaPago) throw new BadRequestException('Falta la fecha acordada de pago');
+    if (d.fechaPago < hoyGT()) throw new BadRequestException('La fecha de pago no puede ser anterior a hoy');
+    const cliente = await m.findOne(Cliente, { where: { id: d.clienteId }, lock: { mode: 'pessimistic_write' } });
+    if (!cliente?.activo) throw new BadRequestException('Cliente no encontrado o inactivo');
+    if (cliente.limiteCredito == null) return;
+    const { debe } = await m
+      .createQueryBuilder(Venta, 'v')
+      .select('COALESCE(SUM(v.saldo), 0)', 'debe')
+      .where("v.clienteId = :c AND v.estado = 'activa' AND v.tipoPago = 'credito'", { c: d.clienteId })
+      .getRawOne();
+    const disponible = aCentavos(cliente.limiteCredito) - aCentavos(debe);
+    if (total > disponible)
+      throw new BadRequestException(
+        `${cliente.nombre} excede su límite de crédito (Q ${cliente.limiteCredito}). Debe Q ${aQuetzales(aCentavos(debe))}; disponible Q ${aQuetzales(Math.max(disponible, 0))}`,
+      );
+  }
+
+  /** Anula una sola vez y regresa la mercadería a la ubicación de origen. Al crédito, solo si no tiene abonos activos. */
   async anular(id: number, u: Usuario) {
     await this.ds.transaction(async (m) => {
-      const r = await m.update(Venta, { id, estado: 'activa' }, { estado: 'anulada' });
+      // El update bloquea la venta primero: un abono simultáneo espera y luego la ve anulada.
+      const r = await m.update(Venta, { id, estado: 'activa' }, { estado: 'anulada', saldo: '0.00' });
       if (!r.affected) throw new ConflictException('La venta no existe o ya estaba anulada');
+      if (await m.existsBy(Abono, { ventaId: id, estado: 'activo' }))
+        throw new ConflictException('La venta tiene abonos: anule primero los abonos');
       const venta = await m.findOneOrFail(Venta, { where: { id }, relations: { detalles: true } });
       for (const det of venta.detalles) {
         await moverExistencia(m, {

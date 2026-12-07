@@ -3,7 +3,7 @@ import { nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api.js'
 import logo from '../assets/logo.png'
-import { fecha, nombreProducto, q } from '../formato.js'
+import { dmy, fecha, nombreProducto, q } from '../formato.js'
 
 const v = ref(null)
 const error = ref('')
@@ -45,6 +45,12 @@ onMounted(async () => {
       </table>
       <hr />
       <div class="d-flex justify-content-between font-weight-bold fs-5"><span>TOTAL</span><span>{{ q(v.total) }}</span></div>
+      <div v-if="v.tipoPago === 'credito'" class="small mt-2">
+        <div class="font-weight-bold">VENTA AL CRÉDITO</div>
+        <div>Fecha acordada de pago: {{ dmy(v.fechaPago) }}</div>
+        <div class="d-flex justify-content-between"><span>Saldo pendiente</span><b>{{ q(v.saldo) }}</b></div>
+        <div class="mt-4 pt-1 border-top border-dark text-center">Firma del cliente</div>
+      </div>
       <p class="text-center small mt-3 mb-0">Este comprobante no es factura.<br />¡Gracias por su compra!</p>
       <button class="btn btn-primary w-100 mt-3 no-print" @click="imprimir">Imprimir</button>
     </template>

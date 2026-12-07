@@ -38,6 +38,11 @@ export class Cliente {
   @Column({ length: 20, default: 'CF' }) nit: string;
   @Column({ type: 'varchar', length: 30, nullable: true }) telefono: string | null;
   @Column({ type: 'varchar', length: 200, nullable: true }) direccion: string | null;
+  /** Crédito: sin límite = el administrador no le puso tope. Solo el administrador lo cambia. */
+  @Column({ type: 'decimal', precision: 12, scale: 2, nullable: true }) limiteCredito: string | null;
+  @Column({ type: 'varchar', length: 120, nullable: true }) fiadorNombre: string | null;
+  @Column({ type: 'varchar', length: 30, nullable: true }) fiadorTelefono: string | null;
+  @Column({ type: 'varchar', length: 20, nullable: true }) fiadorDpi: string | null;
   @Column({ default: true }) activo: boolean;
 }
 

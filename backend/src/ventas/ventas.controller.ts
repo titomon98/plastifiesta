@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsDateString,
   IsIn,
   IsInt,
   IsNumber,
@@ -33,6 +34,8 @@ class VentaDto {
   @IsOptional() @IsString() @Length(1, 20) nit?: string;
   @IsOptional() @IsString() @Length(0, 255) observaciones?: string;
   @IsOptional() @IsInt() cotizacionId?: number;
+  @IsOptional() @IsIn(['contado', 'credito']) tipoPago?: 'contado' | 'credito';
+  @IsOptional() @IsDateString({ strict: true }) @Length(10, 10) fechaPago?: string;
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => DetalleVentaDto)
   detalles: DetalleVentaDto[];
 }

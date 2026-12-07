@@ -33,6 +33,7 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 ### 2. Cotizaciones
 - Crear, guardar, imprimir y **compartir por WhatsApp** (enlace `wa.me` con el mensaje o PDF listo; **no** usar la API de WhatsApp).
 - **Convertir la cotización en venta**; la mercadería se descuenta **solo al confirmar la venta**, nunca al crear la cotización.
+- Hecho (07/12/2026): mismo carrito que la venta (tres precios y ajuste con mínimo mayorista), cliente registrado o nombre y teléfono, **vigencia de 15 días** por defecto. PDF carta generado en el navegador (jsPDF); en el celular WhatsApp comparte el PDF, en la computadora se descarga y se abre `wa.me` con el mensaje. Al convertir: si está vigente se respetan los precios cotizados (nunca bajo el mayorista actual); si venció, precios actuales. Se convierte una sola vez. Cualquier rol cotiza; cada quien ve y anula las suyas, el administrador todas.
 
 ### 3. Ventas con escáner
 - Escanear el código de barras de **cada presentación** o buscar por nombre.
@@ -52,6 +53,7 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 ### 6. Ventas al crédito y cuentas por cobrar
 - Por cliente: monto de la venta, fecha acordada de pago, abonos con fecha y **saldo pendiente**.
 - Cada abono actualiza el saldo y genera un **recibo imprimible**.
+- Hecho (07/12/2026): selector **Contado / Crédito** en la venta; el crédito exige cliente registrado y fecha acordada (**15 días** por defecto). El cliente guarda los **datos del fiador** (nombre, teléfono, DPI) y un **límite de crédito opcional** que solo pone el administrador; si la venta lo pasa, se rechaza. Todos los roles venden al crédito y reciben abonos (efectivo o transferencia con referencia); solo el administrador anula abonos. Una venta con abonos activos no se anula. Pantalla **Cuentas por cobrar** con estado de cuenta por cliente; los créditos vencidos salen en la campana.
 
 ### 7. Alertas de vencimiento
 - Solo para productos con vencimiento. Al recibirlos se registra **lote, cantidad, ubicación y fecha de vencimiento**.
@@ -65,7 +67,11 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Reporte de unidades descartadas por daño o vencimiento y su valor **al costo de compra**.
 
 ### Usuarios y carga inicial
-- Dos roles: **administrador** (acceso completo; es Danny) y **vendedor/cajero** (ventas, cotizaciones y su caja). Ver reglas de privacidad.
+- Tres roles (el tercero lo pidió Danny el 07/12/2026):
+  - **administrador:** acceso completo; es Danny.
+  - **encargado:** lo mismo que el vendedor, más **ingreso de mercadería** (compras) **sin costos**: registra proveedor, ubicación y cantidades; la compra toma el último costo del producto y no lo cambia. No anula compras, no edita productos ni precios y no ve proveedores fuera del formulario de compra. También vende al crédito y recibe abonos; cuando exista, consulta de vencimientos.
+  - **vendedor/cajero:** ventas, cotizaciones y su caja.
+- Ver reglas de privacidad.
 - **Carga inicial de productos desde un Excel** que enviará el cliente (importador con validación y reporte de errores por fila).
 
 ## Reglas de inventario y unidades
@@ -74,6 +80,7 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Las equivalencias son **de varios niveles y por producto**. Ejemplo real de Danny: 1 fardo de bolsas = 10,000 unidades = 20 paquetes de 500; 1 paquete de 500 = 5 paquetes de 100. Otro ejemplo: 40 tiras de 25 = 1,000 vasos.
 - Al comprar se ingresa en la presentación en que llegó ("2 fardos") y el sistema convierte. **Nadie debe calcular a mano.**
 - Cada **presentación tiene su propio código de barras**. Escanear una presentación vende esa presentación y descuenta su equivalente en unidad base.
+- Lo que no trae código de fábrica (05/12/2026): el botón **Generar** crea un EAN-13 interno que empieza con `20`, y en **Inventario → Etiquetas** se imprime la hoja de etiquetas (JsBarcode). El código es opcional; sin él se vende buscando por nombre.
 - Se puede vender en cualquier presentación configurada. Hay que confirmar si hará falta una presentación como "medio fardo".
 - **Precios por presentación (confirmado por el desarrollador el 01/12/2026):** cada presentación (ciento, quinientas, fardo...) tiene **sus propios tres niveles** de precio: unidad, menudeo y mayoreo.
 - **Cómo vende Danny (mensaje del 01/12/2026):** nadie vende unidades sueltas; se vende por presentación y **cada presentación tiene su propio precio**.
@@ -106,10 +113,12 @@ Es el formato acordado con el cliente para el Excel y para el formulario de prod
 - **El vendedor escoge el precio al vender**, porque en el negocio no hay un precio fijo. El sistema debe **mostrar los tres precios como referencia** (los vendedores no siempre los recuerdan), **seleccionar por defecto el precio público** y **registrar cuál precio se eligió** en cada venta.
 - El precio elegido queda en el detalle de la venta, y de ahí salen los reportes por tipo de precio.
 - Los umbrales por cantidad (por ejemplo, "desde 100 unidades es mayoreo") se mencionaron como referencia. Hasta que se confirme, **no** aplicar el precio de forma automática y forzada.
+- **Ajuste de precio (pedido de Danny, 05/12/2026):** en la venta y la cotización el vendedor puede cambiar el precio de una línea, **nunca por debajo del precio mayorista** de esa presentación (se valida en el backend). Hacia arriba no hay límite, y el administrador tiene la misma regla. Cada línea guarda el precio de lista y el cobrado.
 
 ## Privacidad por rol (importante)
 
-- Solo el **administrador** ve: costos de compra, precios de proveedores, compras, ganancias y reportes de ganancia/pérdida.
+- Solo el **administrador** ve: costos de compra, precios de proveedores, totales de compras, ganancias y reportes de ganancia/pérdida.
+- El **encargado** ve las compras (para registrar el ingreso de mercadería) pero **sin totales ni costos**, también en las respuestas de la API.
 - El **vendedor/cajero** solo ve precios de venta, existencias, sus ventas y su caja. **No** debe poder verlos en pantalla, en reportes, ni en las respuestas de la API.
 - Aplicar esta regla **en el backend** (no solo ocultando botones en el frontend). Probar con un usuario vendedor que ningún endpoint devuelva costos.
 - Cada persona tiene su propio usuario para saber quién atendió cada caja y cada baja. No compartir usuarios.
@@ -130,9 +139,9 @@ Si algo no está en este archivo, **preguntar al desarrollador** en lugar de sup
 2. Productos con presentaciones y equivalencias, importador de Excel, bodega, ubicaciones y compras.
 3. Ventas con escáner y precios, caja y cierre diario.
 4. Reportes de ventas y ganancias; devoluciones y bajas.
-5. Cuentas por cobrar con recibos.
+5. Cuentas por cobrar con recibos (hecho 07/12/2026).
 6. Lotes con alertas de vencimiento.
-7. Cotizaciones con envío por WhatsApp.
+7. Cotizaciones con envío por WhatsApp (hecho 07/12/2026).
 8. Pruebas con datos reales del Excel del cliente, respaldo y despliegue.
 
 ## Forma de trabajo

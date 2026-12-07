@@ -3,7 +3,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, cerrarSesion, esAdmin, esEncargado, sesion } from '../api.js'
-import { desglose, nombreProducto } from '../formato.js'
+import { desglose, dmy, nombreProducto, q } from '../formato.js'
 import logo from '../assets/logo.png'
 
 const route = useRoute()
@@ -14,6 +14,7 @@ const MENU = [
     { to: '/venta', texto: 'Nueva venta' },
     { to: '/ventas', texto: 'Ventas' },
     { to: '/cotizaciones', texto: 'Cotizaciones' },
+    { to: '/creditos', texto: 'Cuentas por cobrar' },
     { to: '/clientes', texto: 'Clientes' },
   ] },
   { grupo: 'Inventario', icono: 'zmdi-dropbox', items: [
@@ -63,9 +64,9 @@ watchEffect(() => {
 })
 // Campana de alertas (como en ACYSA, debajo de cerrar sesión): poca existencia y, con los lotes, vencimientos.
 // Se consulta al entrar, al cambiar de pantalla y cada minuto.
-const alertas = ref({ pocaExistencia: [], vencimientos: [] })
+const alertas = ref({ pocaExistencia: [], vencimientos: [], creditosVencidos: [] })
 const verAlertas = ref(false)
-const totalAlertas = computed(() => alertas.value.pocaExistencia.length + alertas.value.vencimientos.length)
+const totalAlertas = computed(() => alertas.value.pocaExistencia.length + alertas.value.vencimientos.length + alertas.value.creditosVencidos.length)
 const cargarAlertas = () => api('/alertas').then((a) => (alertas.value = a)).catch(() => {})
 let reloj
 onMounted(() => {
@@ -140,6 +141,15 @@ const alternarMenu = () => (celular.value ? (abierto.value = !abierto.value) : (
                       Quedan {{ desglose(e.cantidad, e.producto.presentaciones, e.producto.unidadBase) }} en {{ e.ubicacion.nombre }}
                       (mínimo {{ desglose(e.producto.existenciaMinima, e.producto.presentaciones, e.producto.unidadBase) }})
                     </p>
+                  </div>
+                </RouterLink>
+              </li>
+              <li v-for="v in alertas.creditosVencidos" :key="`c${v.id}`">
+                <RouterLink :to="{ path: '/creditos', query: { cliente: v.clienteId } }" @click="verAlertas = false">
+                  <div class="icon-circle vencido"><i class="zmdi zmdi-money-off" /></div>
+                  <div class="menu-info">
+                    <h4>{{ v.cliente.nombre }} debe {{ q(v.saldo) }}</h4>
+                    <p>Venta #{{ v.id }}: tenía que pagar el {{ dmy(v.fechaPago) }}</p>
                   </div>
                 </RouterLink>
               </li>

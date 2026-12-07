@@ -24,7 +24,35 @@ export class Venta {
   @Column({ type: 'varchar', length: 36, nullable: true, unique: true }) clave: string | null;
   /** Cotización de la que salió esta venta. */
   @Column({ type: 'int', nullable: true }) cotizacionId: number | null;
+  @Column({ type: 'enum', enum: ['contado', 'credito'], default: 'contado' }) tipoPago: 'contado' | 'credito';
+  /** Crédito: fecha acordada de pago (utc: ver Cotizacion.validaHasta). */
+  @Column({ type: 'date', utc: true, nullable: true }) fechaPago: string | null;
+  /** Crédito: lo que falta pagar. Baja con cada abono; contado = 0. */
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0 }) saldo: string;
   @OneToMany(() => DetalleVenta, (d) => d.venta) detalles: DetalleVenta[];
+  @OneToMany(() => Abono, (a) => a.venta) abonos: Abono[];
+}
+
+/** Pago parcial o total de una venta al crédito. Cada uno es un recibo imprimible. */
+@Entity('abonos')
+export class Abono {
+  @PrimaryGeneratedColumn() id: number;
+  @CreateDateColumn() fecha: Date;
+  @Column() ventaId: number;
+  @ManyToOne(() => Venta, (v) => v.abonos) @JoinColumn() venta: Venta;
+  @Column() clienteId: number;
+  @ManyToOne(() => Cliente) @JoinColumn() cliente: Cliente;
+  /** Quién recibió el dinero. */
+  @Column() usuarioId: number;
+  @ManyToOne(() => Usuario) @JoinColumn() usuario: Usuario;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) monto: string;
+  @Column({ type: 'enum', enum: ['efectivo', 'transferencia'] }) metodo: 'efectivo' | 'transferencia';
+  /** No. de boleta o transferencia. */
+  @Column({ type: 'varchar', length: 60, nullable: true }) referencia: string | null;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) saldoAnterior: string;
+  @Column({ type: 'decimal', precision: 12, scale: 2 }) saldoNuevo: string;
+  @Column({ type: 'enum', enum: ['activo', 'anulado'], default: 'activo' }) estado: 'activo' | 'anulado';
+  @Column({ type: 'varchar', length: 36, nullable: true, unique: true }) clave: string | null;
 }
 
 @Entity('detalle_ventas')

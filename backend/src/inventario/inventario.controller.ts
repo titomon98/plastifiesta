@@ -7,6 +7,7 @@ import { SoloAdmin, UsuarioActual } from '../auth/auth.guard.js';
 import { ListaQuery, paginar } from '../common/bd.js';
 import { Producto } from '../productos/producto.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
+import { CreditosService } from '../ventas/creditos.service.js';
 import { Existencia, Movimiento } from './inventario.entities.js';
 import { moverExistencia } from './mover-existencia.js';
 
@@ -27,7 +28,10 @@ class AjusteDto {
 
 @Controller()
 export class InventarioController {
-  constructor(@InjectDataSource() private readonly ds: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    private readonly creditos: CreditosService,
+  ) {}
 
   /** Existencias por producto y ubicación (sin costos: lo ven ambos roles). */
   @Get('existencias')
@@ -53,7 +57,8 @@ export class InventarioController {
 
   /**
    * Campana de alertas (ambos roles; sin costos). Poca existencia: ubicaciones donde un producto tiene
-   * menos que su mínimo. Se calcula al momento, no se guardan notificaciones.
+   * menos que su mínimo. Créditos vencidos: fecha acordada pasada y saldo pendiente.
+   * Se calcula al momento, no se guardan notificaciones.
    * ponytail: vencimientos llegan con el módulo de lotes.
    */
   @Get('alertas')
@@ -70,7 +75,7 @@ export class InventarioController {
       .orderBy('e.cantidad / p.existenciaMinima')
       .addOrderBy('pr.unidades')
       .getMany();
-    return { pocaExistencia, vencimientos: [] };
+    return { pocaExistencia, vencimientos: [], creditosVencidos: await this.creditos.vencidas() };
   }
 
   /** Conteo físico: registra un movimiento "ajuste" por la diferencia. Nunca se edita la cantidad a mano. */

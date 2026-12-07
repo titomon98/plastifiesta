@@ -56,7 +56,7 @@ function cuerpo() {
   for (const campo of campos.value) {
     let v = editando.value[campo.key]
     if (campo.tipo === 'password' && !v) continue
-    if (campo.tipo === 'dinero') v = Number(v || 0).toFixed(2)
+    if (campo.tipo === 'dinero') v = (v === '' || v == null) && campo.vacioEsNulo ? null : Number(v || 0).toFixed(2)
     if (campo.tipo === 'select' && campo.opcionesDe) v = v === '' ? null : Number(v)
     b[campo.key] = typeof v === 'string' ? v.trim() : v
   }
@@ -115,7 +115,7 @@ async function crearOpcion(f) {
 
 const mostrar = (col, fila) => {
   const v = col.valor(fila)
-  return col.formato === 'q' ? quetzales(v) : (v ?? '')
+  return col.formato === 'q' && v != null ? quetzales(v) : (v ?? '')
 }
 
 onMounted(cargar)

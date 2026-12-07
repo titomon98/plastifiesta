@@ -1,9 +1,11 @@
 import { Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { PartialType } from '@nestjs/mapped-types';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsNumber, IsOptional, IsString, Length, Min } from 'class-validator';
 import { Like, Repository } from 'typeorm';
-import { AdminOEncargado, SoloAdmin } from '../auth/auth.guard.js';
+import { AdminOEncargado, SoloAdmin, UsuarioActual } from '../auth/auth.guard.js';
+import { Usuario } from '../usuarios/usuario.entity.js';
 import { ListaQuery, paginar } from '../common/bd.js';
 import { Categoria, Cliente, Marca, Proveedor, Tamano, Ubicacion } from './catalogos.entities.js';
 
@@ -16,6 +18,11 @@ class ClienteDto {
   @IsOptional() @IsString() @Length(1, 20) nit?: string;
   @IsOptional() @IsString() @Length(0, 30) telefono?: string;
   @IsOptional() @IsString() @Length(0, 200) direccion?: string;
+  /** null = sin límite. Solo lo toma en cuenta si lo envía el administrador. */
+  @IsOptional() @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) limiteCredito?: number | null;
+  @IsOptional() @IsString() @Length(0, 120) fiadorNombre?: string;
+  @IsOptional() @IsString() @Length(0, 30) fiadorTelefono?: string;
+  @IsOptional() @IsString() @Length(0, 20) fiadorDpi?: string;
 }
 class ProveedorDto {
   @IsString() @Length(1, 150) empresa: string;
@@ -127,6 +134,13 @@ export class UbicacionesController {
   @SoloAdmin() @Patch(':id/activo') activo(@Param('id', ParseIntPipe) id: number, @Body() d: ActivoDto) { return this.c.activo(id, d.activo); }
 }
 
+/** El límite de crédito solo lo pone el administrador; si otro rol lo envía, se ignora. */
+const sinLimite = <T extends { limiteCredito?: number | null }>(d: T, u: Usuario) => {
+  if (u.rol === 'admin') return d;
+  const { limiteCredito: _, ...resto } = d;
+  return resto;
+};
+
 /** Clientes: el vendedor también los registra al vender (igual que en la agrodistribuidora). */
 @Controller('clientes')
 export class ClientesController {
@@ -136,8 +150,10 @@ export class ClientesController {
   }
   @Get() listar(@Query() q: ListaQuery) { return this.c.listar(q); }
   @Get('select') select() { return this.c.select(); }
-  @Post() crear(@Body() d: ClienteDto) { return this.c.crear(d); }
-  @Put(':id') actualizar(@Param('id', ParseIntPipe) id: number, @Body() d: ClienteUpdateDto) { return this.c.actualizar(id, d); }
+  @Post() crear(@Body() d: ClienteDto, @UsuarioActual() u: Usuario) { return this.c.crear(sinLimite(d, u)); }
+  @Put(':id') actualizar(@Param('id', ParseIntPipe) id: number, @Body() d: ClienteUpdateDto, @UsuarioActual() u: Usuario) {
+    return this.c.actualizar(id, sinLimite(d, u));
+  }
   @SoloAdmin() @Patch(':id/activo') activo(@Param('id', ParseIntPipe) id: number, @Body() d: ActivoDto) { return this.c.activo(id, d.activo); }
 }
 

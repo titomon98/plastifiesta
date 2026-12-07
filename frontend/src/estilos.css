@@ -220,6 +220,10 @@ body:not(.ls-toggle-menu) .sidebar .menu .list li.open > .ml-menu {
   background: var(--pf-verde);
   color: #fff;
 }
+.dropdown-menu.alertas .icon-circle.vencido {
+  background: var(--pf-rojo);
+  color: #fff;
+}
 
 /* En celular la barra derecha queda fuera de pantalla: la campana va junto al botón del menú. */
 .campana-movil {
