@@ -12,7 +12,7 @@ const HOY_GT = `DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '-06:00'))`;
 export class DashboardController {
   constructor(@InjectDataSource() private readonly ds: DataSource) {}
 
-  /** Admin: resumen del negocio. Vendedor: solo sus ventas de hoy (sin costos ni ganancias). */
+  /** Admin: resumen del negocio. Los demás: cuántas ventas hicieron hoy, sin el total vendido (ni costos ni ganancias). */
   @Get()
   async resumen(@UsuarioActual() u: Usuario) {
     const hoy = await this.ds.query(
@@ -20,7 +20,7 @@ export class DashboardController {
        WHERE estado = 'activa' AND DATE(${GT('fecha')}) = ${HOY_GT} ${u.rol === 'admin' ? '' : 'AND usuario_id = ?'}`,
       u.rol === 'admin' ? [] : [u.id],
     );
-    if (u.rol !== 'admin') return { hoy: hoy[0] };
+    if (u.rol !== 'admin') return { hoy: { ventas: hoy[0].ventas } };
 
     const [ventasPorMes, comprasPorMes, gananciaMes, productos] = await Promise.all([
       this.ds.query(

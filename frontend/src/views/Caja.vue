@@ -1,5 +1,6 @@
 <script setup>
-// Caja del usuario: apertura con fondo inicial, totales del turno y cierre (efectivo esperado vs. contado).
+// Caja del negocio (una sola gaveta): apertura con fondo inicial y cierre contando el efectivo.
+// Cierre a ciegas: solo el administrador ve los totales, el esperado, la diferencia y el historial.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api, avisos, esAdmin } from '../api.js'
 import Paginacion from '../components/Paginacion.vue'
@@ -18,7 +19,7 @@ const etiqueta = (d) => (d < 0 ? { texto: 'Faltante', clase: 'text-danger' } : d
 
 async function cargar() {
   try {
-    ;[actual.value, historial.value] = await Promise.all([api('/caja/actual'), api('/caja', { query: filtro })])
+    ;[actual.value, historial.value] = await Promise.all([api('/caja/actual'), esAdmin() ? api('/caja', { query: filtro }) : historial.value])
   } catch (e) {
     avisos.error(e)
   }
@@ -40,13 +41,17 @@ async function abrir() {
 
 async function cerrar() {
   const d = diferencia.value
-  const texto = `${etiqueta(d).texto}${d ? ` de ${q(deCentavos(Math.abs(d)))}` : ''}. Después de cerrar ya no se puede cambiar.`
+  const texto = `${esAdmin() ? `${etiqueta(d).texto}${d ? ` de ${q(deCentavos(Math.abs(d)))}` : ''}. ` : ''}Después de cerrar ya no se puede cambiar.`
   if (!(await avisos.confirmar(`¿Cerrar la caja con ${q(contado.value)} contados?`, texto))) return
   enviando.value = true
   try {
     const c = await api('/caja/cerrar', { method: 'POST', body: { efectivoContado: Number(contado.value), observaciones: observaciones.value || undefined } })
     contado.value = ''
     observaciones.value = ''
+    if (!esAdmin()) {
+      avisos.ok(`Caja #${c.id} cerrada con ${q(c.efectivoContado)} contados`)
+      return cargar()
+    }
     const dif = centavos(c.diferencia)
     avisos.fire({
       icon: dif === 0 ? 'success' : 'warning',
@@ -70,7 +75,7 @@ onMounted(cargar)
       <div v-if="actual === null" class="card">
         <div class="body">
           <h5>Abrir caja</h5>
-          <p class="small text-muted">Cuente el efectivo con que empieza el día (el fondo para dar vuelto).</p>
+          <p class="small text-muted">Es la caja de todo el negocio: todos venden en ella. Cuente el efectivo con que empieza el día (el fondo para dar vuelto).</p>
           <form @submit.prevent="abrir">
             <label class="form-label" for="fondo">Fondo inicial</label>
             <div class="input-group input-group-lg mb-3">
@@ -85,8 +90,9 @@ onMounted(cargar)
       <div v-else-if="actual" class="card">
         <div class="body">
           <h5 class="mb-1">Caja #{{ actual.id }} <span class="badge badge-success">abierta</span></h5>
-          <p class="small text-muted">Desde {{ fecha(actual.apertura) }} · {{ actual.usuario.nombre }}</p>
-          <table class="table table-sm mb-3">
+          <p class="small text-muted">Desde {{ fecha(actual.apertura) }} · la abrió {{ actual.usuario.nombre }}</p>
+          <p v-if="!esAdmin()" class="small">Al final del día cuente el efectivo de la gaveta y escríbalo aquí. El administrador revisa el cuadre.</p>
+          <table v-if="esAdmin()" class="table table-sm mb-3">
             <tbody>
               <tr><td>Fondo inicial</td><td class="text-right">{{ q(actual.fondoInicial) }}</td></tr>
               <tr><td>Ventas en efectivo ({{ actual.ventasContado }} de contado)</td><td class="text-right">{{ q(actual.ventasEfectivo) }}</td></tr>
@@ -97,13 +103,25 @@ onMounted(cargar)
               <tr class="text-muted"><td>Ventas al crédito ({{ actual.ventasCredito }})</td><td class="text-right">{{ q(actual.totalCredito) }}</td></tr>
             </tbody>
           </table>
+          <template v-if="esAdmin() && actual.porVendedor?.length">
+            <h6 class="mb-1">Por quien atendió</h6>
+            <table class="table table-sm small mb-3">
+              <thead><tr><th>Atendió</th><th class="text-right">Ventas</th><th class="text-right">Efectivo</th><th class="text-right">Transf.</th><th class="text-right">Crédito</th></tr></thead>
+              <tbody>
+                <tr v-for="p in actual.porVendedor" :key="p.nombre">
+                  <td>{{ p.nombre }}</td><td class="text-right">{{ p.ventas }}</td><td class="text-right">{{ q(p.efectivo) }}</td>
+                  <td class="text-right">{{ q(p.transferencia) }}</td><td class="text-right">{{ q(p.credito) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </template>
           <form @submit.prevent="cerrar">
             <label class="form-label" for="contado">Efectivo contado</label>
             <div class="input-group input-group-lg mb-2">
               <div class="input-group-prepend"><span class="input-group-text">Q</span></div>
               <input id="contado" v-model="contado" type="number" min="0" step="0.01" class="form-control" required />
             </div>
-            <div v-if="diferencia !== null" class="fs-5 mb-2" :class="etiqueta(diferencia).clase">
+            <div v-if="esAdmin() && diferencia !== null" class="fs-5 mb-2" :class="etiqueta(diferencia).clase">
               {{ etiqueta(diferencia).texto }}<b v-if="diferencia"> {{ q(deCentavos(Math.abs(diferencia))) }}</b>
             </div>
             <label class="form-label" for="obs-cierre">Observaciones</label>
@@ -114,19 +132,19 @@ onMounted(cargar)
       </div>
     </div>
 
-    <div class="col-12 col-lg-7">
+    <div v-if="esAdmin()" class="col-12 col-lg-7">
       <div class="card">
         <div class="body">
-          <h5>{{ esAdmin() ? 'Cierres de caja' : 'Mis cierres' }}</h5>
+          <h5>Cierres de caja</h5>
           <div class="table-responsive">
             <table v-tarjetas class="table c_table theme-color align-middle">
               <thead>
-                <tr><th>#</th><th v-if="esAdmin()">Atendió</th><th>Apertura / cierre</th><th class="text-right">Esperado</th><th class="text-right">Contado</th><th class="text-right">Diferencia</th></tr>
+                <tr><th>#</th><th>Abrió / cerró</th><th>Apertura / cierre</th><th class="text-right">Esperado</th><th class="text-right">Contado</th><th class="text-right">Diferencia</th></tr>
               </thead>
               <tbody>
                 <tr v-for="c in historial.data" :key="c.id">
                   <td>{{ c.id }}</td>
-                  <td v-if="esAdmin()">{{ c.usuario.nombre }}</td>
+                  <td>{{ c.usuario.nombre }}<br /><span class="text-muted">{{ c.cerradaPor?.nombre ?? '' }}</span></td>
                   <td class="small">{{ fecha(c.apertura) }}<br />{{ c.cierre ? fecha(c.cierre) : 'abierta' }}</td>
                   <td class="text-right">{{ c.efectivoEsperado == null ? '—' : q(c.efectivoEsperado) }}</td>
                   <td class="text-right">{{ c.efectivoContado == null ? '—' : q(c.efectivoContado) }}</td>
@@ -135,7 +153,8 @@ onMounted(cargar)
                       <b :class="etiqueta(centavos(c.diferencia)).clase">{{ q(c.diferencia) }}</b>
                       <small class="d-block text-muted">{{ etiqueta(centavos(c.diferencia)).texto }}</small>
                     </template>
-                    <span v-else class="badge badge-success">abierta</span>
+                    <span v-else-if="c.estado === 'abierta'" class="badge badge-success">abierta</span>
+                    <span v-else>—</span>
                     <small v-if="c.observaciones" class="d-block text-muted">{{ c.observaciones }}</small>
                   </td>
                 </tr>

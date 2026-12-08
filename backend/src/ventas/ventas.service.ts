@@ -101,7 +101,7 @@ export class VentasService {
         if (d.clienteId && !d.nit) nit = (await m.findOneByOrFail(Cliente, { id: d.clienteId })).nit;
         const total = lineas.reduce((a, l) => a + l.sub, 0);
         const credito = d.tipoPago === 'credito';
-        const caja = await cajaAbierta(m, u, 'vender');
+        const caja = await cajaAbierta(m, 'vender');
         if (credito) await this.validarCredito(m, d, total);
 
         const { identifiers } = await m.insert(Venta, {

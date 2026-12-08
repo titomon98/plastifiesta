@@ -1,6 +1,6 @@
 <script setup>
 // Devoluciones de clientes sobre una venta. Buen estado: regresa al inventario. Dañado: no regresa (pérdida).
-// Venta al crédito: primero se rebaja el saldo; lo demás se reembolsa desde la caja de quien registra.
+// Venta al crédito: primero se rebaja el saldo; lo demás se reembolsa desde la caja abierta.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, avisos, uuid } from '../api.js'
@@ -144,7 +144,7 @@ onMounted(() => {
         <div class="fs-5">Reembolso al cliente <b>{{ q(deCentavos(reembolso)) }}</b></div>
       </div>
       <div v-if="reembolso > 0" class="btn-group w-100 mb-3" role="group" aria-label="Cómo se reembolsa">
-        <button type="button" class="btn" :class="nueva.metodoReembolso === 'efectivo' ? 'btn-primary' : 'btn-outline-primary'" @click="nueva.metodoReembolso = 'efectivo'">Efectivo (sale de su caja)</button>
+        <button type="button" class="btn" :class="nueva.metodoReembolso === 'efectivo' ? 'btn-primary' : 'btn-outline-primary'" @click="nueva.metodoReembolso = 'efectivo'">Efectivo (sale de la caja)</button>
         <button type="button" class="btn" :class="nueva.metodoReembolso === 'transferencia' ? 'btn-primary' : 'btn-outline-primary'" @click="nueva.metodoReembolso = 'transferencia'">Transferencia</button>
       </div>
       <label class="form-label" for="obs-dev">Motivo / observaciones</label>

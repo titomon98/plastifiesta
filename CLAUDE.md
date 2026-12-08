@@ -46,7 +46,8 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Apertura con **fondo inicial** y registro de quién atiende la caja.
 - Cobros en **efectivo** y por **transferencia**.
 - Al cierre: comparar **efectivo esperado vs. efectivo contado** y mostrar **faltante o sobrante**.
-- Hecho (07/12/2026): **una caja por usuario**; sin caja abierta no se vende ni se reciben abonos. Efectivo esperado = fondo + ventas en efectivo + abonos en efectivo − devoluciones pagadas en efectivo. El cierre guarda los totales del turno; el administrador ve el historial de todas las cajas y cada quien el suyo.
+- Hecho (07/12/2026; cambiado el 08/12/2026 a pedido de Danny): **una sola caja para el negocio** (una gaveta, varios atienden). Cualquiera la abre; sin caja abierta no se vende ni se reciben abonos. Cada venta guarda quién atendió y el administrador ve el desglose por vendedor. Efectivo esperado = fondo + ventas en efectivo + abonos en efectivo − devoluciones pagadas en efectivo.
+- **Cierre a ciegas:** el empleado solo escribe el efectivo contado; los totales, el esperado, el faltante o sobrante y el historial de cierres los ve solo el administrador (también en la API). En Inicio los empleados ven cuántas ventas hicieron, no el total vendido.
 
 ### 5. Devoluciones y pérdidas
 - **Devolución de cliente:** si la mercadería está en buen estado, regresa al inventario disponible.
@@ -76,7 +77,7 @@ Sistema web a la medida para **Plastifiesta**, negocio guatemalteco que vende **
 - Tres roles (el tercero lo pidió Danny el 07/12/2026):
   - **administrador:** acceso completo; es Danny.
   - **encargado:** lo mismo que el vendedor, más **ingreso de mercadería** (compras) **sin costos**: registra proveedor, ubicación y cantidades; la compra toma el último costo del producto y no lo cambia. No anula compras, no edita productos ni precios y no ve proveedores fuera del formulario de compra. También vende al crédito y recibe abonos, registra devoluciones de clientes, bajas y devoluciones a proveedor (sin ver su valor), consulta vencimientos y reparte la existencia sin fecha en lotes.
-  - **vendedor/cajero:** ventas, cotizaciones y su caja.
+  - **vendedor/cajero:** ventas, cotizaciones, abrir y cerrar la caja (sin ver sus totales).
 - Ver reglas de privacidad.
 - **Carga inicial de productos desde un Excel** que enviará el cliente (importador con validación y reporte de errores por fila).
 
@@ -125,7 +126,7 @@ Es el formato acordado con el cliente para el Excel y para el formulario de prod
 
 - Solo el **administrador** ve: costos de compra, precios de proveedores, totales de compras, ganancias y reportes de ganancia/pérdida.
 - El **encargado** ve las compras (para registrar el ingreso de mercadería) pero **sin totales ni costos**, también en las respuestas de la API.
-- El **vendedor/cajero** solo ve precios de venta, existencias, sus ventas y su caja. **No** debe poder verlos en pantalla, en reportes, ni en las respuestas de la API.
+- El **vendedor/cajero** solo ve precios de venta, existencias, sus ventas (cada una con su total) y la caja sin totales. **No** debe poder verlos en pantalla, en reportes, ni en las respuestas de la API.
 - Aplicar esta regla **en el backend** (no solo ocultando botones en el frontend). Probar con un usuario vendedor que ningún endpoint devuelva costos.
 - Cada persona tiene su propio usuario para saber quién atendió cada caja y cada baja. No compartir usuarios.
 

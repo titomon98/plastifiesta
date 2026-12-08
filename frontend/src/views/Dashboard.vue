@@ -33,7 +33,7 @@ const meses = computed(() => {
           <div class="valor">{{ d.hoy.ventas }}</div>
         </div></div>
       </div>
-      <div class="col-6 col-lg-3">
+      <div v-if="esAdmin()" class="col-6 col-lg-3">
         <div class="card kpi h-100"><div class="body">
           <div class="text-muted small">Total vendido hoy</div>
           <div class="valor">{{ q(d.hoy.total) }}</div>

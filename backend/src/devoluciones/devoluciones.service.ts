@@ -79,7 +79,7 @@ export class DevolucionesService {
 
         const aSaldo = v.tipoPago === 'credito' ? Math.min(total, aCentavos(v.saldo)) : 0;
         const reembolso = total - aSaldo;
-        const caja = reembolso > 0 ? await cajaAbierta(m, u, 'reembolsar') : null;
+        const caja = reembolso > 0 ? await cajaAbierta(m, 'reembolsar') : null;
         if (aSaldo) await m.update(Venta, { id: v.id }, { saldo: aQuetzales(aCentavos(v.saldo) - aSaldo) });
 
         const { identifiers } = await m.insert(Devolucion, {

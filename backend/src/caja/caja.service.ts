@@ -7,14 +7,25 @@ import { Usuario } from '../usuarios/usuario.entity.js';
 import { Caja } from './caja.entity.js';
 
 /**
- * Caja abierta del usuario, bloqueada en modo compartido: una venta o un abono se registran en ella
+ * La caja abierta del negocio, bloqueada en modo compartido: una venta o un abono se registran en ella
  * y el cierre (que la bloquea para escribir) espera a que terminen.
  */
-export async function cajaAbierta(m: EntityManager, u: Usuario, para: string) {
-  const c = await m.findOne(Caja, { where: { abiertaPor: u.id }, lock: { mode: 'pessimistic_read' } });
-  if (!c) throw new BadRequestException(`Abra su caja para ${para}`);
+export async function cajaAbierta(m: EntityManager, para: string) {
+  const c = await m.findOne(Caja, { where: { abierta: true }, lock: { mode: 'pessimistic_read' } });
+  if (!c) throw new BadRequestException(`Abra la caja para ${para}`);
   return c;
 }
+
+/** Cierre a ciegas: quien no es administrador no ve totales, esperado ni diferencia (solo lo que él mismo contó). */
+const aCiegas = (c: Caja) => ({
+  id: c.id,
+  estado: c.estado,
+  apertura: c.apertura,
+  cierre: c.cierre,
+  fondoInicial: c.fondoInicial,
+  efectivoContado: c.efectivoContado,
+  usuario: c.usuario && { id: c.usuario.id, nombre: c.usuario.nombre },
+});
 
 @Injectable()
 export class CajaService {
@@ -57,17 +68,32 @@ export class CajaService {
     };
   }
 
-  /** Caja abierta del usuario con sus totales hasta el momento, o null. */
+  /** Ventas de la caja por quien atendió (solo administrador, para cuadrar). */
+  private porVendedor(c: Caja) {
+    return this.ds.query(
+      `SELECT u.nombre, COUNT(*) AS ventas,
+              COALESCE(SUM(CASE WHEN v.metodo_pago = 'efectivo' THEN v.total END), 0) AS efectivo,
+              COALESCE(SUM(CASE WHEN v.metodo_pago = 'transferencia' THEN v.total END), 0) AS transferencia,
+              COALESCE(SUM(CASE WHEN v.tipo_pago = 'credito' THEN v.total END), 0) AS credito
+         FROM ventas v JOIN usuarios u ON u.id = v.usuario_id
+        WHERE v.caja_id = ? AND v.estado = 'activa' GROUP BY u.id, u.nombre ORDER BY u.nombre`,
+      [c.id],
+    );
+  }
+
+  /** La caja abierta (con totales en vivo solo para el administrador), o null. */
   async actual(u: Usuario) {
-    const c = await this.ds.getRepository(Caja).findOne({ where: { abiertaPor: u.id }, relations: { usuario: true } });
-    return c ? { ...c, ...(await this.totales(this.ds.manager, c)) } : null;
+    const c = await this.ds.getRepository(Caja).findOne({ where: { abierta: true }, relations: { usuario: true } });
+    if (!c) return null;
+    if (u.rol !== 'admin') return aCiegas(c);
+    return { ...c, ...(await this.totales(this.ds.manager, c)), porVendedor: await this.porVendedor(c) };
   }
 
   async abrir(fondoInicial: number, u: Usuario) {
     try {
-      await this.ds.getRepository(Caja).insert({ usuarioId: u.id, abiertaPor: u.id, fondoInicial: aQuetzales(aCentavos(fondoInicial)) });
+      await this.ds.getRepository(Caja).insert({ usuarioId: u.id, abierta: true, fondoInicial: aQuetzales(aCentavos(fondoInicial)) });
     } catch (e) {
-      if (codigoError(e) === 'ER_DUP_ENTRY') throw new ConflictException('Ya tiene una caja abierta');
+      if (codigoError(e) === 'ER_DUP_ENTRY') throw new ConflictException('La caja ya está abierta');
       throw e;
     }
     return this.actual(u);
@@ -76,13 +102,14 @@ export class CajaService {
   /** Cierra una sola vez: guarda los totales, el efectivo contado y el faltante o sobrante. */
   async cerrar(efectivoContado: number, observaciones: string | undefined, u: Usuario) {
     const id = await this.ds.transaction(async (m) => {
-      const c = await m.findOne(Caja, { where: { abiertaPor: u.id }, lock: { mode: 'pessimistic_write' } });
-      if (!c) throw new ConflictException('No tiene una caja abierta');
+      const c = await m.findOne(Caja, { where: { abierta: true }, lock: { mode: 'pessimistic_write' } });
+      if (!c) throw new ConflictException('La caja no está abierta');
       const t = await this.totales(m, c);
       const contado = aCentavos(efectivoContado);
       await m.update(Caja, { id: c.id }, {
         estado: 'cerrada',
-        abiertaPor: null,
+        abierta: null,
+        cerradaPorId: u.id,
         cierre: new Date(),
         ventasEfectivo: t.ventasEfectivo,
         ventasTransferencia: t.ventasTransferencia,
@@ -97,15 +124,14 @@ export class CajaService {
       });
       return c.id;
     });
-    return this.obtener(id, u);
+    if (u.rol === 'admin') return this.obtener(id);
+    return aCiegas(await this.ds.getRepository(Caja).findOneOrFail({ where: { id }, relations: { usuario: true } }));
   }
 
-  /** Historial: el administrador ve todas; los demás, las suyas. */
-  async listar(page: number, limit: number, u: Usuario, usuarioId?: number) {
-    const filtro = u.rol === 'admin' ? usuarioId : u.id;
+  /** Historial de cierres (solo administrador). */
+  async listar(page: number, limit: number) {
     const [data, total] = await this.ds.getRepository(Caja).findAndCount({
-      where: filtro ? { usuarioId: filtro } : {},
-      relations: { usuario: true },
+      relations: { usuario: true, cerradaPor: true },
       order: { id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
@@ -113,11 +139,11 @@ export class CajaService {
     return { data, total, page, limit };
   }
 
-  async obtener(id: number, u: Usuario) {
-    const c = await this.ds.getRepository(Caja).findOne({ where: u.rol === 'admin' ? { id } : { id, usuarioId: u.id }, relations: { usuario: true } });
+  async obtener(id: number) {
+    const c = await this.ds.getRepository(Caja).findOne({ where: { id }, relations: { usuario: true, cerradaPor: true } });
     if (!c) throw new NotFoundException('Caja no encontrada');
     // Abierta: totales en vivo. Cerrada: los guardados al cerrar, más el conteo de ventas.
     const t = await this.totales(this.ds.manager, c);
-    return c.estado === 'abierta' ? { ...c, ...t } : { ...t, ...c };
+    return { ...(c.estado === 'abierta' ? { ...c, ...t } : { ...t, ...c }), porVendedor: await this.porVendedor(c) };
   }
 }

@@ -75,7 +75,7 @@ export class CreditosService {
     }
     try {
       const id = await this.ds.transaction(async (m) => {
-        const caja = await cajaAbierta(m, u, 'recibir abonos');
+        const caja = await cajaAbierta(m, 'recibir abonos');
         const v = await m.findOne(Venta, { where: { id: d.ventaId }, lock: { mode: 'pessimistic_write' } });
         if (!v || v.tipoPago !== 'credito' || v.estado !== 'activa') throw new NotFoundException('Venta al crédito no encontrada o anulada');
         const saldo = aCentavos(v.saldo);

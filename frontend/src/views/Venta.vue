@@ -25,7 +25,7 @@ const DIAS_CREDITO = 15
 const tipoPago = ref('contado')
 const fechaPago = ref(enDias(DIAS_CREDITO))
 const cuenta = ref(null) // crédito del cliente elegido: lo que debe y su límite
-const caja = ref(undefined) // caja abierta del usuario (null = no tiene: no puede cobrar)
+const caja = ref(undefined) // caja abierta del negocio (null = cerrada: no se puede cobrar)
 const metodoPago = ref('efectivo')
 const referenciaPago = ref('')
 
@@ -343,7 +343,7 @@ async function cobrar() {
             </button>
           </template>
           <div v-else-if="caja === null" class="alert alert-warning">
-            Su caja está cerrada. <RouterLink to="/caja" class="font-weight-bold">Abra su caja</RouterLink> para poder cobrar.
+            La caja está cerrada. <RouterLink to="/caja" class="font-weight-bold">Abra la caja</RouterLink> para poder cobrar.
           </div>
           <template v-else>
           <div class="btn-group w-100 mb-3" role="group" aria-label="Forma de pago">
